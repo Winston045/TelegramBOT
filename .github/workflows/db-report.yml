@@ -130,6 +130,14 @@ jobs:
               since=$(grep -oP 'since:\K[0-9-]+' .github/report.trigger || true)
               npx tsx scripts/gate-audit.ts ${n:-14} $since ;;
             purge1956) npx tsx scripts/purge-1956.ts ;;
+            # сверка резерва с источниками: verify [limit:40] [dry]
+            verify)
+              n=$(grep -oP 'limit:\K\d+' .github/report.trigger || true)
+              if grep -q 'dry' .github/report.trigger; then
+                npx tsx scripts/verify-reserve.ts --limit ${n:-40}
+              else
+                npx tsx scripts/verify-reserve.ts --apply --limit ${n:-40}
+              fi ;;
             # недостоверный пост из канала и частные вклады из резерва: factfix msg:7292
             factfix)
               m=$(grep -oP 'msg:\K\d+' .github/report.trigger || true)

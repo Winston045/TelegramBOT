@@ -46,6 +46,8 @@ import { rubricOf } from "../src/rubrics.js";
 import { heartbeatError, heartbeatOk } from "../src/heartbeat.js";
 import { env } from "../src/env.js";
 import { sendMessageHtml } from "../src/telegram.js";
+import { VERIFY_MARK, verifyPost } from "../src/verify.js";
+import { validateCaption } from "../src/validate.js";
 
 /** Квота кончилась - молчать нельзя, редакторы должны знать, почему нет карточек. */
 let quotaNotified = false;
@@ -700,8 +702,30 @@ async function main() {
           `  тело в ${done.sentences} предложения: [${item.source}] ${item.sourceId} - «${done.caption.caption.replace(/\n/g, " ")}»`,
         );
       }
-      const captionHtml = done.html;
+      let captionHtml = done.html;
       const check = done.check;
+      // сверка готового поста с источником и снимком (29.11, пост 7292):
+      // неподтверждённое вычёркивается, пост с неподтверждённой сутью в
+      // резерв не идёт. Нет времени или модели - кадр ляжет несверенным,
+      // его досверит ночной прогон (scripts/verify-reserve.ts)
+      let verified = false;
+      if (check.ok && done.checked && timeLeftMs() > 3 * 60_000) {
+        try {
+          const context = [extraContext, done.references.subject, done.references.event].filter(Boolean).join("\n\n") || undefined;
+          const v = await verifyPost(item, captionHtml, cfg, context, item.imageBuffer);
+          if (v.removed.length) console.log(`  сверка вычеркнула: ${v.removed.join("; ")} - [${item.source}] ${item.sourceId}`);
+          if (v.verdict === "block") {
+            console.log(`  сверка: суть не подтверждена (${v.why}) - в резерв не идёт: [${item.source}] ${item.sourceId}`);
+            await rememberRejected(item, a, "unverified", model);
+            continue;
+          }
+          if (v.verdict === "fixed" && validateCaption(v.html, { ...item, context }).ok) captionHtml = v.html;
+          verified = v.verdict === "ok" || captionHtml === v.html;
+        } catch (err) {
+          console.log(`  сверка отложена: ${(err as Error).message} - [${item.source}] ${item.sourceId}`);
+        }
+      }
+      if (verified) (row.tags as Record<string, unknown>).verified = VERIFY_MARK;
       const reviewed = { caption: done.caption };
       const { error } = await db.from("candidates").upsert(
         check.ok
