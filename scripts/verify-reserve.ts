@@ -44,15 +44,18 @@ async function main() {
   const db = getDb();
   const { data, error } = await db
     .from("candidates")
-    .select("id, status, source, source_id, source_url, image_url, raw_title, raw_desc, raw_lang, year, place, license, attribution, caption_html, tags, scheduled_at, priority")
+    .select("id, status, source, source_id, source_url, image_url, raw_title, raw_desc, raw_lang, year, place, license, attribution, caption_html, tags, scheduled_at, score")
     .in("status", RESERVE)
     .not("caption_html", "is", null)
-    // ближайшие к выходу - первыми: одобренные и с назначенным временем
-    .order("priority", { ascending: false, nullsFirst: false })
     .order("score", { ascending: false })
     .limit(400);
   if (error) throw new Error(error.message);
-  const todo = (data ?? []).filter((r) => (r.tags as Record<string, unknown> | null)?.verified !== VERIFY_MARK);
+  // ближайшие к выходу - первыми: одобренные, с назначенным временем, потом по оценке
+  const rank = (r: { status: string; scheduled_at: string | null }) =>
+    (r.status === "approved" ? 0 : 2) + (r.scheduled_at ? 0 : 1);
+  const todo = (data ?? [])
+    .filter((r) => (r.tags as Record<string, unknown> | null)?.verified !== VERIFY_MARK)
+    .sort((a, b) => rank(a) - rank(b) || String(a.scheduled_at ?? "").localeCompare(String(b.scheduled_at ?? "")));
   console.log(`резерв: ${data?.length ?? 0}, не сверено: ${todo.length}, сверяю до ${limit}`);
 
   const tally = { ok: 0, fixed: 0, block: 0, unsure: 0, failed: 0 };
