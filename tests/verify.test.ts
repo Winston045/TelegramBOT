@@ -32,9 +32,15 @@ describe("сверка поста с источником (29.11)", () => {
     });
     // «военного времени» - новые слова: сверка не дописывает
     expect(v.verdict).toBe("unsure");
-    const ok = applyVerdict(POST_7292, p, { body: "Семейный портрет.", quotes: ["", ""], removed: ["x"] });
+    // от текста остался обломок - правку не применяем, пост уходит человеку
+    expect(applyVerdict(POST_7292, p, { body: "Семейный портрет.", quotes: ["", ""], removed: ["x"] }).verdict).toBe("unsure");
+    const ok = applyVerdict(POST_7292, p, {
+      body: "Семейный портрет солдата, сделанный в начале Первой мировой войны.",
+      quotes: ["", ""],
+      removed: ["x"],
+    });
     expect(ok.verdict).toBe("fixed");
-    expect(ok.html).toBe('Семейный портрет.\n\n<a href="https://t.me/Story_Teams">STORY | TEAM</a>');
+    expect(ok.html).toBe('Семейный портрет солдата, сделанный в начале Первой мировой войны.\n\n<a href="https://t.me/Story_Teams">STORY | TEAM</a>');
   });
 
   it("суть не подтверждена - пост не выходит; всё подтверждено - как было", () => {
@@ -57,5 +63,29 @@ describe("сверка поста с источником (29.11)", () => {
     expect(prompt).toContain("char");
     expect(prompt).toContain("Цитата 2: Европа, 1914 год.");
     expect(prompt).toContain("Photographie de famille");
+  });
+});
+
+describe("сверка не ломает текст (откат 29.11)", () => {
+  const post = (body: string) => `${body}\n<blockquote expandable>Юго-Западный фронт, 1942 год.</blockquote>\n\n<a href="x">STORY | TEAM</a>`;
+  it("подлежащее вычеркнуто - правка не принимается", () => {
+    const html = post("Техник с помощью трафарета наносит на борт истребителя звезду в честь очередной воздушной победы.");
+    const p = splitPost(html);
+    const v = applyVerdict(html, p, { body: "С помощью трафарета наносит на борт звезду в честь очередной воздушной победы.", quotes: [p.quotes[0]!.text] });
+    expect(v.verdict).toBe("unsure");
+  });
+  it("предложение без подлежащего - правка не принимается", () => {
+    const html = post("Бойцы Красной Армии осматривают трофейное немецкое штурмовое орудие Штурмгешютц-III на площади Севастополя.");
+    const p = splitPost(html);
+    expect(applyVerdict(html, p, { body: "Осматривают немецкое штурмовое орудие Штурмгешютц-III на площади Севастополя.", quotes: [p.quotes[0]!.text] }).verdict).toBe("unsure");
+    // а уточнение при подлежащем вычеркнуть можно
+    expect(applyVerdict(html, p, { body: "Бойцы осматривают трофейное немецкое штурмовое орудие Штурмгешютц-III на площади Севастополя.", quotes: [p.quotes[0]!.text] }).verdict).toBe("fixed");
+  });
+  it("в промпте - выводы из метаданных и год загрузки", async () => {
+    const p = splitPost(post("Советские бойцы в Сталинграде."));
+    const prompt = buildVerifyPrompt({ sourceId: "1", sourceUrl: "u", imageUrl: "i", lang: "en", license: "PD" }, p);
+    expect(prompt).toContain("РИА Новости");
+    expect(prompt).toContain("годом оцифровки или загрузки");
+    expect(prompt).toContain("с подлежащим");
   });
 });

@@ -121,7 +121,12 @@ async function main() {
           .from("candidates")
           .update({
             caption_html: html,
-            tags: { ...tags, verified: VERIFY_MARK, ...(v.removed.length ? { verify_removed: v.removed } : {}) },
+            tags: {
+              ...tags,
+              verified: VERIFY_MARK,
+              // прежняя подпись - чтобы правку сверки можно было откатить
+              ...(html !== r.caption_html ? { verify_removed: v.removed, verify_before: r.caption_html } : {}),
+            },
           })
           .eq("id", r.id)
           .in("status", RESERVE);

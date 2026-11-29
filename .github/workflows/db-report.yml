@@ -130,6 +130,8 @@ jobs:
               since=$(grep -oP 'since:\K[0-9-]+' .github/report.trigger || true)
               npx tsx scripts/gate-audit.ts ${n:-14} $since ;;
             purge1956) npx tsx scripts/purge-1956.ts ;;
+            # откат первой сверки резерва 29.11
+            verifyrestore) npx tsx scripts/verify-restore.ts --apply ;;
             # сверка резерва с источниками: verify [limit:40] [dry]
             verify)
               n=$(grep -oP 'limit:\K\d+' .github/report.trigger || true)
