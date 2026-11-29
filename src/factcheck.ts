@@ -279,3 +279,50 @@ export function withoutQuote(caption: GeneratedCaption): GeneratedCaption[] {
   out.push({ ...caption, quote: "", quote_place: undefined });
   return out;
 }
+
+/**
+ * Семейное предание и настроение от себя (пост 7292, 29.11): «Младенец
+ * погибнет спустя некоторое время. Ребенок будет раздавлен танком. На
+ * этом трогательном снимке семья ещё до того, как в их дом пришла
+ * беда». Судьба людей в кадре в будущем времени - почти всегда пересказ
+ * приписки частного лица, а не документ, а «пришла беда» - фраза
+ * модели для настроения. Такие предложения снимаются, как общеизвестное.
+ */
+const LORE = new RegExp(
+  [
+    "(?:погибн(?:ет|ут)|умр[её]т|умрут|скончается|не верн[её]тся|не вернутся|не дожив[её]т|не доживут)(?!\\p{L})",
+    "будет (?:\\S+ )?(?:убит|раздавлен|расстрелян|ранен|казн[её]н|замучен)\\S*",
+    "(?:трогательн|душераздирающ|щемящ)\\S*",
+    "пришла беда|постигла (?:\\S+ )?(?:участь|судьба)|судьба (?:\\S+ )?окажется",
+  ].join("|"),
+  "iu",
+);
+
+/** Предание или настроение в цитате - что именно (для лога) или undefined. */
+export function loreIn(quote: string | undefined): string | undefined {
+  if (!quote) return undefined;
+  return quote.match(LORE)?.[0];
+}
+
+/** Убрать из цитаты предложения-предания; остаток короче нормы - цитаты нет. */
+export function stripLore(quote: string): string {
+  const kept = splitSentences(quote).filter((x) => !loreIn(x)).map((x) => x.trim()).filter(Boolean);
+  const out = kept.join(" ").trim();
+  return out.length >= MIN_QUOTE_AFTER_STRIP ? out : "";
+}
+
+export function guardLore(
+  reviewed: { caption: GeneratedCaption; rewritten: boolean },
+  _firstPass: GeneratedCaption,
+): NumbersVerdict {
+  const hit = loreIn(reviewed.caption.quote);
+  if (!hit) return { caption: reviewed.caption, outcome: "ok", bad: [] };
+  const bad = [`предание или настроение «${hit}»`];
+  const rest = stripLore(reviewed.caption.quote);
+  if (rest) return { caption: { ...reviewed.caption, quote: rest }, outcome: "quote_dropped", bad };
+  return {
+    caption: { ...reviewed.caption, quote: reviewed.caption.quote_place ?? "", quote_place: undefined, quote_kind: "context" },
+    outcome: "quote_dropped",
+    bad,
+  };
+}

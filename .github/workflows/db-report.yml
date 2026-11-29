@@ -130,6 +130,10 @@ jobs:
               since=$(grep -oP 'since:\K[0-9-]+' .github/report.trigger || true)
               npx tsx scripts/gate-audit.ts ${n:-14} $since ;;
             purge1956) npx tsx scripts/purge-1956.ts ;;
+            # недостоверный пост из канала и частные вклады из резерва: factfix msg:7292
+            factfix)
+              m=$(grep -oP 'msg:\K\d+' .github/report.trigger || true)
+              npx tsx scripts/fact-cleanup.ts --msg "${m:-0}" --apply ;;
             # последние вышедшие посты с метаданными архива: lastposts:3
             lastposts)
               n=$(grep -oP 'lastposts:\K\d+' .github/report.trigger || true)

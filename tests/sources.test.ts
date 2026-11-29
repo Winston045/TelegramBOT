@@ -138,3 +138,15 @@ describe("hiResLocUrl (крупный рендер LOC вместо служеб
     expect(hiResLocUrl("https://tile.loc.gov/storage-services/master/pnp/foo.tif")).toBeUndefined();
   });
 });
+
+describe("Europeana: частные вклады и заглушки (29.11)", async () => {
+  const { isPrivateContribution, realPlace } = await import("../src/sources/europeana.js");
+  it("семейные фото Europeana 1914-1918 - не берём", () => {
+    expect(isPrivateContribution("/2020601/https___1914_1918_europeana_eu_contributions_14770_attachments_156677", "Europeana 1914-1918")).toBe(true);
+    expect(isPrivateContribution("/9200579/abc", "Bibliothèque nationale de France")).toBe(false);
+  });
+  it("«Europe» - не место съёмки", () => {
+    expect(realPlace("Europe")).toBeUndefined();
+    expect(realPlace("France")).toBe("France");
+  });
+});

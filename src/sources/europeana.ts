@@ -30,6 +30,17 @@ export function upsizeIiif(url: string): string {
 /** Хосты, отдающие файлы только с авторизацией. */
 const CLOSED_HOSTS = /\/\/[^/]*zetcom\.app\//i;
 
+/** Вклад частного лица в Europeana 1914-1918 - не документ архива. */
+export function isPrivateContribution(id: string, provider: string): boolean {
+  return /1914_1918_europeana_eu_contributions/i.test(id) || /^europeana 1914-1918$/i.test(provider.trim());
+}
+
+/** «Europe» и «Europa» - заглушка поставщика, а не место съёмки. */
+export function realPlace(place: string | undefined): string | undefined {
+  const p = place?.trim();
+  return !p || /^(europe|europa|европа|world|unknown)$/i.test(p) ? undefined : p;
+}
+
 export const europeana: SourceAdapter = {
   name: "europeana",
 
@@ -93,6 +104,11 @@ export const europeana: SourceAdapter = {
         if (!/publicdomain|creativecommons/.test(rights) || /\/by-(nc|nd)|\/by-sa-nc|-nc-|-nd\b/.test(rights)) continue;
         const isPd = /publicdomain|zero/.test(rights);
         const provider = r.dataProvider?.[0] ?? "Europeana";
+        // семейные фото, присланные частными лицами (Europeana 1914-1918):
+        // подпись - пересказ родственника, год 1914 и «Europe» - заглушки
+        // коллекции. Пост 7292 (29.11): «немецкий солдат», «начало войны»,
+        // «младенец раздавлен танком» - ничего из этого в источнике нет
+        if (isPrivateContribution(r.id, provider)) continue;
         items.push({
           sourceId: r.id,
           sourceUrl: `https://www.europeana.eu/item${r.id}`,
@@ -101,7 +117,7 @@ export const europeana: SourceAdapter = {
           description: r.dcDescription?.[0],
           lang: "en",
           year: r.year?.[0] ? Number(r.year[0]) || parseYear(r.year[0]) : parseYear(r.title?.[0]),
-          place: r.country?.[0],
+          place: realPlace(r.country?.[0]),
           license: isPd ? "PD" : rights,
           // архив-поставщик нужен балансиру всегда, и у PD тоже: иначе все
           // кадры Europeana для чередования - один архив без страны
