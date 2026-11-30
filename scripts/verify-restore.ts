@@ -9,6 +9,8 @@
  *   npx tsx scripts/verify-restore.ts [--apply]
  */
 import { getDb } from "../src/db.js";
+import { env } from "../src/env.js";
+import { getTelegram } from "../src/telegram.js";
 
 const BEFORE: Record<number, string> = {
   "846": "Разбитые грузовики и застрявший танк Шерман на побережье Омаха-Бич в день высадки в Нормандии.\n<blockquote expandable>Танк на переднем плане оснащен специальными коробами для преодоления глубокого брода, позволявшими двигателю работать при частичном погружении машины в воду. В ходе высадки на этом участке многие танки затонули или заглохли в полосе прибоя, не успев поддержать пехоту огнем.</blockquote>\n<blockquote>Нормандия, Франция, 6 июня 1944 года.</blockquote>\n\n<a href=\"https://t.me/Story_Teams\">STORY | TEAM</a>",
@@ -30,11 +32,24 @@ async function main() {
   const db = getDb();
   const { data, error } = await db
     .from("candidates")
-    .select("id, status, caption_html, tags")
+    .select("id, status, caption_html, tags, channel_msg_id")
     .in("id", Object.keys(BEFORE).map(Number));
   if (error) throw new Error(error.message);
   for (const r of data ?? []) {
     const html = BEFORE[r.id]!;
+    // #874 успел выйти с поломанной подписью - правим и в канале
+    if (r.status === "published" && r.channel_msg_id) {
+      if (r.caption_html === html) {
+        console.log(`#${r.id}: в канале уже прежняя подпись`);
+        continue;
+      }
+      console.log(`#${r.id} (пост ${r.channel_msg_id})\n  сейчас: ${r.caption_html}\n  вернуть: ${html}`);
+      if (!apply) continue;
+      await getTelegram().editMessageCaption(env.channelId, r.channel_msg_id, { caption: html, parse_mode: "HTML" });
+      const { error: e } = await db.from("candidates").update({ caption_html: html }).eq("id", r.id);
+      console.log(e ? `  ! ${e.message}` : "  возвращено в канале");
+      continue;
+    }
     if (!["new", "shown", "approved"].includes(r.status)) {
       console.log(`#${r.id}: ${r.status} - не трогаю`);
       continue;
