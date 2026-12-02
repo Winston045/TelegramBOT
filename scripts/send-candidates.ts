@@ -14,6 +14,7 @@ import { rubricOf } from "../src/rubrics.js";
 import { isDeadImageError, sendMessageHtml, sendPhotoHtml } from "../src/telegram.js";
 import { visibleLength, CAPTION_LIMIT } from "../src/validate.js";
 import { heartbeatError, heartbeatOk } from "../src/heartbeat.js";
+import { rememberEphemeral } from "../src/tidy.js";
 
 /** Подсказка под карточкой: что будет без действий. */
 const CARD_HINT = "<i>В очереди автопостинга</i>";
@@ -96,12 +97,17 @@ async function main() {
     try {
       // служебная строка едет в той же подписи; если вдруг не влезает -
       // отдельным ответом на карточку
+      const sentIds: number[] = [];
       if (visibleLength(withService) <= CAPTION_LIMIT) {
-        await sendPhotoHtml(env.editorsChatId, c.image_url, withService, buttons);
+        sentIds.push(await sendPhotoHtml(env.editorsChatId, c.image_url, withService, buttons));
       } else {
-        await sendPhotoHtml(env.editorsChatId, c.image_url, c.caption_html, buttons);
-        await sendMessageHtml(env.editorsChatId, serviceLine);
+        sentIds.push(await sendPhotoHtml(env.editorsChatId, c.image_url, c.caption_html, buttons));
+        sentIds.push(await sendMessageHtml(env.editorsChatId, serviceLine));
       }
+      // редакция 02.12: карточки копились в чате - теперь они живут по той
+      // же настройке автоочистки, что меню (/tidy: 1, 6 или 24 часа; выкл -
+      // остаются). Пост при этом остаётся в резерве и выйдет как обычно
+      for (const id of sentIds) await rememberEphemeral(db, env.editorsChatId, id).catch(() => undefined);
     } catch (err) {
       const msg = (err as Error).message;
       // мёртвая ссылка у архива - бракуем сразу, иначе карточка будет

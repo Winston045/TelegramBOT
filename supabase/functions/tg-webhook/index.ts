@@ -285,8 +285,8 @@ async function rememberEphemeral(chatId: number, messageId: number): Promise<voi
 }
 
 // служебные ответы бота смертны: всё, что он отвечает на команды и кнопки,
-// помечается на автоудаление. Карточки кандидатов сюда не попадают - они
-// приходят из кронов и живут до решения редактора
+// помечается на автоудаление. Карточки кандидатов из кронов помечает сама
+// рассылка (scripts/send-candidates.ts) - с 02.12 они тоже не копятся
 bot.use(async (ctx, next) => {
   const isCommand = Boolean(ctx.message?.text?.startsWith("/"));
   if (isCommand || ctx.callbackQuery) {
@@ -1595,7 +1595,7 @@ bot.command("auto", async (ctx) => {
 function tidyPanelText(ttl: number): string {
   return (
     `Очистка чата: ${ttl ? `через ${ttl} ч` : "выкл"}` +
-    "\nКасается служебных сообщений бота. Карточки постов и канал не затрагиваются."
+    "\nКасается служебных сообщений бота и карточек постов. Канал не затрагивается."
   );
 }
 
