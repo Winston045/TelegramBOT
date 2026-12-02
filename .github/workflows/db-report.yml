@@ -130,6 +130,10 @@ jobs:
               since=$(grep -oP 'since:\K[0-9-]+' .github/report.trigger || true)
               npx tsx scripts/gate-audit.ts ${n:-14} $since ;;
             purge1956) npx tsx scripts/purge-1956.ts ;;
+            # здоровье бота: слоты, резерв, сбор, пульс; health:14
+            health)
+              n=$(grep -oP 'health:\K\d+' .github/report.trigger || true)
+              npx tsx scripts/health-report.ts ${n:-14} ;;
             # точечный откат правок сверки (01.12)
             verifyundo) npx tsx scripts/verify-undo.ts --apply ;;
             # откат первой сверки резерва 29.11
