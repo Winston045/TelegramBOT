@@ -1,1 +1,1 @@
-probe file:scripts/probe-badhistory.yaml 1796639674
+lastposts:4 1796650581
