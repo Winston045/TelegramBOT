@@ -1,0 +1,36 @@
+name: reshoot
+
+# Разовая чистка резерва от «снимков снимков» (scripts/reshoot-reserve.ts),
+# редакция 07.12. Та же очередь, что у сборов: не пишем в резерв
+# одновременно со сверкой ночного прогона.
+
+on:
+  push:
+    paths:
+      - ".github/reshoot.trigger"
+
+concurrency:
+  group: collector
+  cancel-in-progress: false
+
+jobs:
+  reshoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+      EDITORS_CHAT_ID: ${{ secrets.EDITORS_CHAT_ID }}
+      EDITOR_USER_IDS: ${{ secrets.EDITOR_USER_IDS }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci || npm install
+      - run: npx tsx scripts/reshoot-reserve.ts --apply --limit 1000

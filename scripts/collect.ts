@@ -595,6 +595,7 @@ async function main() {
       if (
         !verdict.pass &&
         verdict.reason !== "civilian" &&
+        verdict.reason !== "reshoot" &&
         secondOpinion &&
         isLiteModel(model) &&
         a.score >= SECOND_OPINION_MIN &&
@@ -629,7 +630,10 @@ async function main() {
       if (!verdict.pass) {
         const why = a.score_why ? ` - ${a.score_why}` : "";
         const tag = item.rubric ? ` {${item.rubric}}` : "";
-        if (verdict.reason === "civilian") {
+        if (verdict.reason === "reshoot") {
+          skippedDull++;
+          console.log(`  снимок снимка: [${item.source}] ${item.sourceId}${tag}${why}`);
+        } else if (verdict.reason === "civilian") {
           skippedDull++;
           console.log(`  мирный сюжет: [${item.source}] ${item.sourceId}${tag}${why}`);
         } else if (verdict.reason === "dull") {

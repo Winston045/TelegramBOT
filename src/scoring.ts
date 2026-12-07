@@ -1,5 +1,6 @@
 import { STORY_SCHEMA } from "./story.js";
 import { FEED_SCHEMA } from "./feed.js";
+import { RESHOOT_RULE } from "./reshoot.js";
 export type VisionScore = {
   score: number; // 0-100
   /** Обоснование балла одной фразой: заставляет модель думать до оценки. */
@@ -27,12 +28,14 @@ export type VisionScore = {
     feed?: string;
     /** метки тяжёлых тем с жёсткими лимитами: pow, leader, ruins */
     marks?: string[];
+    /** снимок снимка (src/reshoot.ts): отпечаток, альбом, рамка, экран - в канал не идёт */
+    reshoot?: boolean;
   };
   unsafe: boolean;
 };
 
 /** Схема полей оценки в JSON-ответе анализа (analyze.ts). */
-export const SCORE_FIELDS_SCHEMA = `"score_why": "<до 80 символов: чем кадр хорош или слаб>", "score": <0-100>, "tags": {"period": "<конкретный конфликт или эпоха: "pre_ww1" | "WW1" | "russian_civil_war" | "interwar" | "spanish_civil_war" | "winter_war" | "WW2" | "korea" | "vietnam" | "cold_war" | "afghanistan" | "modern" - выбирай самый точный, cold_war только если точнее не определить; "modern" - после 1991 года>", "region": "<регион, напр. "europe" | "ussr" | "usa" | "asia" | "africa" | "pacific">", "subject": "<тема одним словом, напр. "armor" | "aviation" | "street" | "portrait" | "navy" | "homefront" | "infantry" | "artillery" | "pow" | "medicine" | "celebrity" - мировая знаменитость (кинозвезда, музыкант, спортсмен, учёный, космонавт), которую узнает любой зритель | "leader" - вожди, политики и генералы как главные герои кадра (Гитлер, Сталин, Черчилль, смотры и церемонии с ними) всегда "leader">", "military": <true|false - война и армия или мирный сюжет>, "action": <true|false - в кадре что-то происходит или это статика/постановка>, "color": <true|false - подлинный цветной снимок эпохи>, "hook": "<крючок кадра: "trophy" | "wreck" | "moment" | "rare" | "oddity" | "human" | "action" | "none" - см. критерии>", ${STORY_SCHEMA}, ${FEED_SCHEMA}}, "unsafe": <true|false>`;
+export const SCORE_FIELDS_SCHEMA = `"score_why": "<до 80 символов: чем кадр хорош или слаб>", "score": <0-100>, "tags": {"period": "<конкретный конфликт или эпоха: "pre_ww1" | "WW1" | "russian_civil_war" | "interwar" | "spanish_civil_war" | "winter_war" | "WW2" | "korea" | "vietnam" | "cold_war" | "afghanistan" | "modern" - выбирай самый точный, cold_war только если точнее не определить; "modern" - после 1991 года>", "region": "<регион, напр. "europe" | "ussr" | "usa" | "asia" | "africa" | "pacific">", "subject": "<тема одним словом, напр. "armor" | "aviation" | "street" | "portrait" | "navy" | "homefront" | "infantry" | "artillery" | "pow" | "medicine" | "celebrity" - мировая знаменитость (кинозвезда, музыкант, спортсмен, учёный, космонавт), которую узнает любой зритель | "leader" - вожди, политики и генералы как главные герои кадра (Гитлер, Сталин, Черчилль, смотры и церемонии с ними) всегда "leader">", "military": <true|false - война и армия или мирный сюжет>, "action": <true|false - в кадре что-то происходит или это статика/постановка>, "color": <true|false - подлинный цветной снимок эпохи>, "reshoot": <true|false - снимок снимка: фотография видна как предмет - отпечаток в руке, альбом, книга, рамка, витрина, экран, карточка на подложке с полями и надписями>, "hook": "<крючок кадра: "trophy" | "wreck" | "moment" | "rare" | "oddity" | "human" | "action" | "none" - см. критерии>", ${STORY_SCHEMA}, ${FEED_SCHEMA}}, "unsafe": <true|false>`;
 
 /** Крючки, ради которых пост стоит публиковать. "none" - крючка нет. */
 export const HOOKS = ["trophy", "wreck", "moment", "rare", "oddity", "human", "action"] as const;
@@ -56,7 +59,7 @@ export function civilianWelcome(tags: { feed?: string; subject?: string; hook?: 
 }
 
 /** Решение о кандидате: пускаем в резерв или отсеиваем и почему. */
-export type GateVerdict = { pass: true } | { pass: false; reason: "dull" | "hookless" | "civilian" };
+export type GateVerdict = { pass: true } | { pass: false; reason: "dull" | "hookless" | "civilian" | "reshoot" };
 
 /**
  * Пускать ли кадр в резерв. Вынесено из сборщика отдельной функцией,
@@ -76,6 +79,8 @@ export function passesGate(
   // военный - в 19%. Мирный сюжет в канал не берём, кроме двух рубрик 2.0
   // (07.12): мировая знаменитость и настоящая диковина - «все, что людям
   // интересно». Местная эстрада по-прежнему мимо: её рубрика не celebrity
+  // редакция 07.12: «никаких фотографий фотографий» - при любой оценке
+  if (analysis.tags.reshoot === true) return { pass: false, reason: "reshoot" };
   if (analysis.tags.military === false && !civilianWelcome(analysis.tags)) return { pass: false, reason: "civilian" };
   if (analysis.score < limits.minScore) return { pass: false, reason: "dull" };
   const hook = analysis.tags.hook ?? "none";
@@ -218,6 +223,10 @@ hook: "none" - это ровно то, из-за чего лента стано�
   Kodachrome, Agfacolor, поздняя цветная хроника). Современная раскраска
   чёрно-белого снимка (неестественные ровные тона, «пластиковая» кожа) -
   это НЕ цвет: ставь color: false, а оценку снижай как за обработку.
+
+${RESHOOT_RULE}
+Снимок снимка в канал не идёт ни при какой оценке: ставь tags.reshoot
+честно.
 
 unsafe = true, если на снимке: тела погибших, казни, графическое насилие,
 нацистская символика крупным планом. Это только пометка для редакторов,

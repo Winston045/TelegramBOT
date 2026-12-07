@@ -67,3 +67,8 @@ jobs:
       - name: Сверка резерва
         if: always() && steps.guard.outputs.ok == 'true'
         run: npx tsx scripts/verify-reserve.ts --apply --limit 60
+      # редакция 07.12: «никаких фотографий фотографий» - резерв, собранный
+      # до правила, проверяется кадр за кадром; новое отсекает анализ
+      - name: Снимки снимков
+        if: always() && steps.guard.outputs.ok == 'true'
+        run: npx tsx scripts/reshoot-reserve.ts --apply --limit 150

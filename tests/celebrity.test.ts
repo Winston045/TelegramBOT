@@ -31,3 +31,11 @@ describe("2.0: звёзды эпохи и диковины", () => {
     expect(weeklyTargets(28).get("celebrity")!).toBeCloseTo(2);
   });
 });
+
+describe("снимок снимка", () => {
+  it("не проходит ни при какой оценке, даже звезда", () => {
+    expect(passesGate(a(95, { military: true, hook: "trophy", reshoot: true }), limits)).toEqual({ pass: false, reason: "reshoot" });
+    expect(passesGate(a(95, { military: false, feed: "celebrity", subject: "celebrity", reshoot: true }), limits)).toEqual({ pass: false, reason: "reshoot" });
+    expect(passesGate(a(70, { military: true, hook: "trophy", reshoot: false }), limits)).toEqual({ pass: true });
+  });
+});
