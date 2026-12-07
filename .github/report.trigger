@@ -1,1 +1,1 @@
-health:30 20261207T101751
+probe file:scripts/probe-celebs.yaml 20261207T102120

@@ -179,7 +179,8 @@ jobs:
               npx tsx scripts/caption-preview.ts "$ids" ;;
             probe)
               # кандидаты в источники до включения: образцы, годы, размеры
-              npx tsx scripts/probe-sources.ts ;;
+              f=$(grep -oP 'file:\K\S+' .github/report.trigger || true)
+              npx tsx scripts/probe-sources.ts ${f:-scripts/probe-candidates.yaml} ;;
             diversity)
               # разбор вышедших постов: архивы, эпохи, темы, серии подряд
               n=$(grep -oP 'diversity:\K\d+' .github/report.trigger || true)

@@ -115,12 +115,27 @@ describe("выбор по сетке", () => {
     expect(picks).not.toContain(2);
   });
 
-  it("страна - не больше двух на шесть постов подряд, своя страна внутри рубрики впереди", () => {
+  it("страна - не больше двух на шесть постов подряд; своей стране добавки нет (2.0)", () => {
     const history = [post("navy", 0.1, { nation: "usa" }), post("combat", 0.5, { nation: "usa" })];
     const pool = [cand(1, "aviation", 80, { nation: "usa" }), cand(2, "aviation", 60, { nation: "uk" })];
     expect(planGrid(pool, history, 1, helpers)[0]!.id).toBe(2);
     const soviet = [cand(3, "ground", 60, { nation: "ussr" }), cand(4, "ground", 66, { nation: "germany" })];
-    expect(planGrid(soviet, [], 1, helpers)[0]!.id).toBe(3);
+    expect(planGrid(soviet, [], 1, helpers)[0]!.id).toBe(4);
+  });
+
+  it("2.0: страна сверх 30% за неделю уходит, пока есть другие; реже бывшая - вперёд", () => {
+    // за неделю 10 постов, из них 4 советских (40%)
+    const week = [
+      ...Array.from({ length: 4 }, (_, i) => post("city", 1 + i * 0.5, { nation: "ussr" })),
+      ...Array.from({ length: 6 }, (_, i) => post("navy", 3.5 + i * 0.4, { nation: ["usa", "uk", "germany", "france", "italy", "japan"][i]! })),
+    ];
+    const pool = [cand(1, "ground", 95, { nation: "ussr" }), cand(2, "ground", 55, { nation: "uk" })];
+    expect(planGrid(pool, week, 1, helpers)[0]!.id).toBe(2);
+    // других нет - слот не пустеет, советский выходит
+    expect(planGrid([cand(1, "ground", 95, { nation: "ussr" })], week, 1, helpers)[0]!.id).toBe(1);
+    // внутри рубрики при равной оценке - страна, которой за неделю было меньше
+    const even = [cand(3, "ground", 60, { nation: "usa" }), cand(4, "ground", 60, { nation: "poland" })];
+    expect(planGrid(even, week, 1, helpers)[0]!.id).toBe(4);
   });
 
   it("ручное сильнее сетки: одобренный идёт первым, даже если рубрика повторяется", () => {

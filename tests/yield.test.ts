@@ -61,3 +61,19 @@ describe("вес архива по выходу (разбор 15.11)", () => {
     expect(weighted.slice(0, 2)).toEqual(["IWM", "IWM"]);
   });
 });
+
+describe("сбор под страны (2.0)", async () => {
+  const { nationFactors } = await import("../src/yield.js");
+  it("архив перебравшей страны - реже, недобравшей - чаще", () => {
+    const row = (attribution: string, status = "shown") => ({ status, attribution, caption_html: "Пост." });
+    const reserve = [
+      ...Array.from({ length: 7 }, () => row("РИА Новости")),
+      ...Array.from({ length: 3 }, () => row("Bundesarchiv")),
+    ];
+    const rows = [...reserve, row("Library of Congress", "published")];
+    const f = nationFactors(reserve, rows);
+    expect(f.get("риа новости")).toBeLessThan(0.3);
+    expect(f.get("library of congress")).toBe(1.3);
+    expect(f.has("bundesarchiv")).toBe(false);
+  });
+});

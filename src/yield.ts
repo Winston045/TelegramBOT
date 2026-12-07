@@ -15,8 +15,8 @@
  * хвост. Новый или редкий архив получает средний выход - шанс у него есть.
  */
 import { getDb, selectAll } from "./db.js";
-import { RESERVE_TTL_DAYS, archiveKey } from "./plan.js";
-import { feedDeficits, feedOf, isEditorReject, type FeedTags } from "./feed.js";
+import { RESERVE_TTL_DAYS, archiveKey, postNation } from "./plan.js";
+import { NATION_WEEK_CAP, feedDeficits, feedOf, isEditorReject, type FeedTags } from "./feed.js";
 
 /** За сколько дней считаем выход. */
 export const YIELD_DAYS = 30;
@@ -119,6 +119,43 @@ export function archiveWeights(rows: YieldRow[], deficits?: Map<string, number>)
   return weights;
 }
 
+/**
+ * Сбор под страны (2.0, 07.12): резерв был на 64% советским, и сбор
+ * продолжал нести советское - восемь фронтовых фотографов, РИА, PastVu.
+ * Архив страны, которой в резерве больше потолка (NATION_WEEK_CAP),
+ * получает множитель ниже единицы (вдвое перебор - вчетверо реже, не ниже
+ * 0.25); страна, которой в резерве меньше половины потолка, - добавку.
+ * Архив без страны (Commons, Europeana) не трогаем.
+ */
+export function nationFactors(reserve: YieldRow[], rows: YieldRow[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const r of reserve) {
+    const n = postNation(r);
+    if (n) counts.set(n, (counts.get(n) ?? 0) + 1);
+  }
+  const share = new Map([...counts].map(([n, c]) => [n, Math.round((c / reserve.length) * 1000) / 1000]));
+  // страна архива - по его прошедшим кадрам (самая частая)
+  const archiveNation = new Map<string, Map<string, number>>();
+  for (const r of rows) {
+    const key = archiveKey(r.attribution) || r.source || "";
+    const n = postNation(r);
+    if (!key || !n) continue;
+    const m = archiveNation.get(key) ?? new Map<string, number>();
+    m.set(n, (m.get(n) ?? 0) + 1);
+    archiveNation.set(key, m);
+  }
+  const factors = new Map<string, number>();
+  for (const [key, m] of archiveNation) {
+    const total = [...m.values()].reduce((a, b) => a + b, 0);
+    const [nation, count] = [...m].sort((a, b) => b[1] - a[1])[0]!;
+    if (count / total < 0.6) continue; // архив разных стран - без множителя
+    const s = share.get(nation) ?? 0;
+    const f = s > NATION_WEEK_CAP ? Math.max(0.25, (NATION_WEEK_CAP / s) ** 2) : s < NATION_WEEK_CAP / 2 ? 1.3 : 1;
+    if (f !== 1) factors.set(key, Math.round(f * 100) / 100);
+  }
+  return factors;
+}
+
 /** Веса архивов по выходу за YIELD_DAYS дней - из истории анализа в базе. */
 export async function loadArchiveWeights(
   db: ReturnType<typeof getDb>,
@@ -150,7 +187,18 @@ export async function loadArchiveWeights(
           table.map((t) => `${t.label} ${t.stock}/${t.need.toFixed(1)}${t.full ? " (сыта)" : ""}`).join(", "),
       );
     }
-    return archiveWeights(rows, deficits);
+    const weights = archiveWeights(rows, deficits);
+    if (postsPerWeek) {
+      const fresh = Date.now() - RESERVE_TTL_DAYS * 86_400_000;
+      const reserve = rows.filter(
+        (r) => (r.status === "new" || r.status === "shown") && Date.parse(r.created_at ?? "") >= fresh,
+      );
+      const factors = nationFactors(reserve, rows);
+      for (const [key, f] of factors) weights.set(key, Math.round((weights.get(key) ?? 1) * f * 100) / 100);
+      if (factors.size)
+        log?.(`страны: множители архивов - ${[...factors].map(([k, f]) => `${k} ×${f}`).join(", ")}`);
+    }
+    return weights;
   } catch (err) {
     // без весов очередь просто чередует архивы поровну, как раньше
     console.warn(`веса архивов не прочитаны: ${(err as Error).message}`);

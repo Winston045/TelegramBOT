@@ -234,8 +234,20 @@ export const FEED_MEMORY_DAYS = 14;
 /** Одна страна - не больше стольких постов на окно из NATION_SPAN подряд. */
 export const NATION_MAX = 2;
 export const NATION_SPAN = 6;
-/** Своя страна внутри рубрики: добавка к оценке при выборе лучшего. */
-export const GRID_HOME_BONUS = 8;
+/**
+ * Своя страна внутри рубрики: добавка к оценке при выборе лучшего.
+ * 2.0 (07.12): ноль. Редакция: «идёт одно советское» - за 30 дней 38%
+ * ленты и 64% резерва. Добавка своей стране тянула ленту туда же.
+ */
+export const GRID_HOME_BONUS = 0;
+/**
+ * Потолок страны: доля постов одной страны за 7 дней (с этим слотом).
+ * Жёстче окна NATION_MAX/NATION_SPAN: то смотрит на соседей, а это - на
+ * неделю целиком. Снимается последним, только если иначе слот пустой.
+ */
+export const NATION_WEEK_CAP = 0.3;
+/** Внутри рубрики - добавка стране, которой за неделю было меньше (баллы оценки). */
+export const NATION_BALANCE_WEIGHT = 40;
 /**
  * Один архив - не больше ARCHIVE_MAX на окно из ARCHIVE_SPAN подряд (22.11).
  * С тридцатью архивами и бонусом своей страны сетка иначе могла поставить
@@ -342,11 +354,20 @@ export function planGrid<C extends GridCandidate>(
       const n = h.nationOf(c);
       return !n || recentNations.filter((x) => x === n).length < NATION_MAX;
     });
-    const usable = soft.length ? soft : hard;
-    const relaxed = !soft.length;
-
     // недобор рубрик за 7 дней с учётом этого слота
     const week = hist.filter((p) => Date.parse(p.at) >= now.getTime() - 7 * DAY);
+    const nationWeek = new Map<string, number>();
+    for (const p of week) if (p.nation) nationWeek.set(p.nation, (nationWeek.get(p.nation) ?? 0) + 1);
+    const nationShare = (n: string) => (n ? (nationWeek.get(n) ?? 0) / (week.length + 1) : 0);
+    // страна сверх недельного потолка уходит, пока есть другие страны
+    const underCap = (c: C) => {
+      const n = h.nationOf(c);
+      return !n || ((nationWeek.get(n) ?? 0) + 1) / (week.length + 1) <= NATION_WEEK_CAP || week.length < 4;
+    };
+    const softCapped = soft.filter(underCap);
+    const hardCapped = hard.filter(underCap);
+    const usable = softCapped.length ? softCapped : soft.length ? soft : hardCapped.length ? hardCapped : hard;
+    const relaxed = !softCapped.length;
     const scale = (week.length + 1) / perWeek;
     const counts = new Map<string, number>();
     for (const p of week) counts.set(p.feed, (counts.get(p.feed) ?? 0) + 1);
@@ -362,7 +383,11 @@ export function planGrid<C extends GridCandidate>(
     });
     const feed = feeds[0]!;
     const gridScore = (c: C) =>
-      (c.score ?? 0) + (h.homeNation && h.nationOf(c) === h.homeNation ? GRID_HOME_BONUS : 0) - (h.tasteOf?.(c) ?? 0);
+      (c.score ?? 0) +
+      (h.homeNation && h.nationOf(c) === h.homeNation ? GRID_HOME_BONUS : 0) +
+      // страна, которой за неделю было меньше, - вперёд (0.3 доли = 12 баллов)
+      NATION_BALANCE_WEIGHT * (NATION_WEEK_CAP - nationShare(h.nationOf(c))) -
+      (h.tasteOf?.(c) ?? 0);
     const pick = [...byFeed.get(feed)!].sort((a, b) => gridScore(b) - gridScore(a) || a.id - b.id)[0]!;
 
     if (relaxed) h.onFallback?.(pick);

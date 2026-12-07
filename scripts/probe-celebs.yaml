@@ -1,0 +1,23 @@
+# Проба 9 (07.12, версия 2.0): знаменитости и «интересное».
+# Редакция: «больше разного материала: фото реальных знаменитостей, которых
+# знают все (Америка 50-х), любые интересности». Разбор r/HistoryPorn
+# (07.12): выше всего - звёзды и необычные человеческие истории, холодная
+# война и ядерные испытания, протесты и знаковые сцены.
+commons:
+  # NYWTS - газета Нью-Йорка 1920-1967, штатные снимки в общественном
+  # достоянии; три четверти коллекции - портреты людей
+  - { category: "New York World-Telegram and the Sun Newspaper Photograph Collection", lang: "en", deep: true,
+      terms: ["Monroe", "Presley", "Sinatra", "Chaplin", "Einstein", "Armstrong", "Brando", "Ali", "Hepburn", "DiMaggio"] }
+  # Нидерландский нацархив (Anefo, CC0): мировые звёзды на гастролях
+  - { category: "Images from Nationaal Archief", lang: "nl", deep: true,
+      terms: ["Beatles", "Rolling Stones", "Louis Armstrong", "Audrey Hepburn", "Sophia Loren", "Ella Fitzgerald", "Kirk Douglas", "Gagarin"] }
+  - { category: "Images from the Library of Congress", lang: "en", deep: true, terms: ["Marilyn Monroe", "Elvis Presley", "Charlie Chaplin"] }
+  # космос и атом - интерес выше среднего
+  - { category: "Operation Crossroads", lang: "en", deep: true }
+  - { category: "Project Mercury", lang: "en", deep: true }
+  - { category: "Vostok programme", lang: "ru", deep: true }
+loc:
+  - "new york world-telegram celebrity"
+  - "marilyn monroe"
+  - "elvis presley"
+  - "hollywood 1950s"
