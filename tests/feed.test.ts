@@ -184,7 +184,7 @@ describe("сбор под заказ", () => {
     const d = new Map(feedDeficits(reserve, 21).map((r) => [r.key, r]));
     expect(d.get("ground")!.full).toBe(true);
     expect(d.get("ground")!.deficit).toBe(0);
-    expect(d.get("navy")!.deficit).toBeGreaterThan(0);
+    expect(d.get("aviation")!.deficit).toBeGreaterThan(0);
     expect(d.get("person")!.stock).toBe(0);
     expect(d.get("person")!.full).toBe(false);
   });

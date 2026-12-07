@@ -4,7 +4,7 @@ import type { RawItem, SourceAdapter } from "./types.js";
 import { archiveKey } from "../plan.js";
 import { loc } from "./loc.js";
 import { bundesarchiv } from "./bundesarchiv.js";
-import { commons, events, stars } from "./commons.js";
+import { commons, events, postwar, society, stars } from "./commons.js";
 import { pastvu } from "./pastvu.js";
 import { nara } from "./nara.js";
 import { europeana } from "./europeana.js";
@@ -15,6 +15,8 @@ export const ADAPTERS: Record<string, SourceAdapter> = {
   commons,
   events, // знаковые события вне войны: commons-механика, свой пул категорий
   stars, // 2.0: мировые знаменитости - commons-механика, свой пул и вес
+  society, // 2.0: нравы и криминал (детский труд, сегрегация, сухой закон)
+  postwar, // 2.0: войны 1946-1999 (Залив, Гренада, Бейрут, Конго, Венгрия)
   pastvu,
   nara,
   europeana,

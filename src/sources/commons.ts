@@ -260,6 +260,10 @@ export const commons = commonsAdapter("commons");
 export const events = commonsAdapter("events");
 /** Звёзды эпохи (2.0): мировые знаменитости - свой пул, свои курсоры и свой вес. */
 export const stars = commonsAdapter("stars");
+/** 2.0 (07.12): нравы и криминал по эталону редакции - commons-механика. */
+export const society = commonsAdapter("society");
+/** 2.0 (07.12): войны второй половины века - commons-механика. */
+export const postwar = commonsAdapter("postwar");
 
 // служебные категории Викисклада, из которых темы не выйдет
 const SERVICE_CATEGORY =

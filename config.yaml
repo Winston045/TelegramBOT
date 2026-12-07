@@ -264,6 +264,71 @@ sources:
         attribution: "Apollo 11"
         lang: "en"
         terms: [""]
+  # Проба 10 (07.12, scripts/probe-badhistory.yaml). Эталон редакции -
+  # исторический паблик: несовершеннолетний шахтёр 1911, порка в участке,
+  # сегрегация, сухой закон, гетто. Библиотека Конгресса на Commons отдаёт
+  # это в 4-5 тыс. px и в общественном достоянии; прямой API LOC - мелко
+  # (640-1024 px). Категории «Racial segregation», «Prohibition» целиком
+  # мусорят (Ансел Адамс, шаттл, Ван Гог) - только прицельные слова
+  society:
+    enabled: true
+    weight: 15
+    archives:
+      - category: "Images from the Library of Congress"
+        attribution: "Library of Congress"
+        lang: "en"
+        deep: true
+        terms: ["child labor", "breaker boys", "chain gang", "prohibition", "electric chair",
+                "tenement", "Ku Klux Klan", "Jim Crow", "segregation", "convicts", "bootleggers",
+                "immigrants Ellis Island", "lynching protest", "sweatshop", "orphans"]
+      - category: "Photographs by Lewis Hine"
+        attribution: "Library of Congress"
+        lang: "en"
+        deep: true
+        terms: [""]
+      - category: "Photographs by Dorothea Lange"
+        attribution: "Library of Congress"
+        lang: "en"
+        deep: true
+        terms: [""]
+      - category: "Japanese American internment"
+        attribution: "Library of Congress"
+        lang: "en"
+        deep: true
+        terms: ["1942", "Manzanar"]
+      - category: "Images from the German Federal Archive"
+        attribution: "Bundesarchiv"
+        lang: "de"
+        terms: ["Ghetto", "Kindertransport", "Kriminalpolizei", "Deportation", "Zuchthaus", "Schwarzmarkt"]
+  # войны 1946-1999: целые категории войн на Commons («Falklands War»,
+  # «Bosnian War», «Gulf War») по дереву тянут современные снимки и
+  # живопись - берём NARA и Anefo прицельными словами
+  postwar:
+    enabled: true
+    weight: 15
+    archives:
+      - category: "Images from the National Archives and Records Administration"
+        attribution: "NARA"
+        lang: "en"
+        deep: true
+        terms: ["Desert Storm", "Kuwait 1991", "Grenada 1983", "Beirut 1983", "Somalia 1993",
+                "Just Cause Panama", "Vietnam 1968", "Vietnam 1966", "Korea 1950", "Mogadishu"]
+      - category: "Battle of Huế"
+        attribution: "NARA"
+        lang: "en"
+        deep: true
+        terms: ["1968"]
+      - category: "Images from Nationaal Archief"
+        attribution: "Anefo"
+        lang: "nl"
+        deep: true
+        terms: ["Congo", "Hongarije 1956", "Biafra", "Sinaï", "Indonesië 1947", "Indonesië 1948",
+                "Korea 1951", "Suez 1956", "Vietnam", "Israël oorlog", "Algerije", "Nieuw-Guinea 1962"]
+      - category: "Images from the German Federal Archive"
+        attribution: "Bundesarchiv"
+        lang: "de"
+        terms: ["17. Juni 1953", "Ungarn 1956", "Mauerbau", "Grenze Flucht", "Volkspolizei"]
+
   events:
     # выключено 22.11: Гинденбург, Аполлон и прочие мирные события редакция
     # удаляла - по её удалениям за 30 дней невоенное уходит в 63% случаев

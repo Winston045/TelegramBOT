@@ -9,9 +9,17 @@ describe("2.0: звёзды эпохи и диковины", () => {
   it("мировая звезда проходит, хоть кадр и мирный и без крючка", () => {
     expect(passesGate(a(70, { military: false, feed: "celebrity", subject: "celebrity", hook: "none" }), limits)).toEqual({ pass: true });
   });
-  it("местная эстрада и мирный быт - по-прежнему мимо", () => {
-    expect(passesGate(a(80, { military: false, feed: "person", subject: "culture", hook: "human" }), limits)).toEqual({ pass: false, reason: "civilian" });
+  it("мирный быт и кадры без истории - по-прежнему мимо", () => {
+    expect(passesGate(a(80, { military: false, feed: "person", subject: "culture", hook: "none" }), limits)).toEqual({ pass: false, reason: "civilian" });
     expect(passesGate(a(80, { military: false, feed: "rear", subject: "street", hook: "moment" }), limits)).toEqual({ pass: false, reason: "civilian" });
+    expect(passesGate(a(80, { military: false, feed: "society", subject: "street", hook: "action" }), limits)).toEqual({ pass: false, reason: "civilian" });
+  });
+  it("нравы, криминал и судьбы с острой историей проходят", () => {
+    expect(passesGate(a(70, { military: false, feed: "society", subject: "homefront", hook: "human" }), limits)).toEqual({ pass: true });
+    expect(passesGate(a(70, { military: false, feed: "crime", subject: "street", hook: "moment" }), limits)).toEqual({ pass: true });
+    expect(passesGate(a(70, { military: false, feed: "person", subject: "portrait", hook: "rare" }), limits)).toEqual({ pass: true });
+    expect(weeklyTargets(28).get("society")!).toBeCloseTo(3);
+    expect(weeklyTargets(28).get("coldwar")!).toBeCloseTo(4);
   });
   it("мирная диковина - только с честным крючком", () => {
     expect(civilianWelcome({ feed: "oddity", hook: "oddity" })).toBe(true);
@@ -20,6 +28,6 @@ describe("2.0: звёзды эпохи и диковины", () => {
   it("рубрика звёзд в сетке и по тегам", () => {
     expect(FEED_RUBRICS[0]!.key).toBe("celebrity");
     expect(feedOf({ tags: { subject: "celebrity" } })).toBe("celebrity");
-    expect(weeklyTargets(28).get("celebrity")!).toBeGreaterThan(2);
+    expect(weeklyTargets(28).get("celebrity")!).toBeCloseTo(2);
   });
 });
