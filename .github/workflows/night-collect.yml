@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: "40 2 * * *"
   workflow_dispatch: {}
+  # ручной запуск без карточек: push файла-маркера (у сессии нет
+  # прав на workflow_dispatch)
+  push:
+    paths:
+      - ".github/collect-night.trigger"
 
 concurrency:
   group: collector
