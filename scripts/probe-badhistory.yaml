@@ -1,0 +1,47 @@
+# Проба 10 (07.12, версия 2.0): «живая история» по эталону редакции -
+# исторический паблик, где рядом стоят детский труд в шахтах, ОПГ
+# Ленинграда 1991, сегрегация, порка в участке, гетто, Фолкленды, Голаны,
+# Босния, Конго, Хуэ, Персидский залив. Ищем свободные пласты под это:
+# нравы и несправедливость, криминал, войны второй половины века.
+commons:
+  # нравы и несправедливость (США: общественное достояние)
+  - { category: "Photographs by Lewis Hine", lang: "en", deep: true }
+  - { category: "Racial segregation in the United States", lang: "en", deep: true }
+  - { category: "Japanese American internment", lang: "en", deep: true }
+  - { category: "Prohibition in the United States", lang: "en", deep: true }
+  - { category: "Photographs by Dorothea Lange", lang: "en", deep: true }
+  - { category: "Images from the Library of Congress", lang: "en", deep: true,
+      terms: ["child labor", "breaker boys", "colored", "chain gang", "prohibition", "Ku Klux Klan", "electric chair", "tenement"] }
+  # криминал
+  - { category: "Mugshots", lang: "en", deep: true, terms: ["1910", "1920", "1930"] }
+  # войны второй половины века
+  - { category: "Falklands War", lang: "en", deep: true }
+  - { category: "Yom Kippur War", lang: "en", deep: true }
+  - { category: "1982 Lebanon War", lang: "en", deep: true }
+  - { category: "Six-Day War", lang: "en", deep: true }
+  - { category: "Bosnian War", lang: "en", deep: true }
+  - { category: "Gulf War", lang: "en", deep: true }
+  - { category: "Congo Crisis", lang: "en", deep: true }
+  - { category: "Soviet–Afghan War", lang: "en", deep: true }
+  - { category: "Transnistria War", lang: "en", deep: true }
+  - { category: "Kosovo War", lang: "en", deep: true }
+  - { category: "Battle of Huế", lang: "en", deep: true }
+  - { category: "Images from the National Archives and Records Administration", lang: "en", deep: true,
+      terms: ["Hue 1968", "Khe Sanh", "Desert Storm", "Kuwait 1991", "Grenada 1983", "Beirut 1983", "Bosnia", "Somalia 1993", "Saipan"] }
+  # Anefo: мировая хроника 1945-1989 глазами голландских агентств (CC0)
+  - { category: "Images from Nationaal Archief", lang: "nl", deep: true,
+      terms: ["Congo", "Suez", "Hongarije 1956", "Biafra", "Golan", "Sinaï", "Algerije", "Indonesië 1947", "watersnood 1953", "rellen"] }
+  # Бундесархив и РИА: послевоенное, ГДР, перестройка, девяностые
+  - { category: "Images from the German Federal Archive", lang: "de", deep: false,
+      terms: ["Flucht Mauer", "17. Juni 1953", "Ghetto", "Kindertransport", "Kriminalpolizei"] }
+  - { category: "Images from RIA Novosti", lang: "en", deep: false,
+      terms: ["Afghanistan", "Chernobyl", "Karabakh", "Transnistria", "militia", "coup 1991", "Spitak"] }
+loc:
+  - "breaker boys"
+  - "child labor mine"
+  - "colored waiting room"
+  - "chain gang"
+  - "prohibition raid"
+  - "japanese internment"
+  - "tenement"
+  - "ellis island immigrants"
