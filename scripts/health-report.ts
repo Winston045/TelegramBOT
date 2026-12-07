@@ -10,6 +10,7 @@ import { getDb } from "../src/db.js";
 import { loadConfig } from "../src/config.js";
 import { loadBoolSetting, loadPublishTimes, loadSetting } from "../src/settings.js";
 import { feedOf, FEED_RUBRICS } from "../src/feed.js";
+import { postNation } from "../src/plan.js";
 
 type Row = {
   id: number;
@@ -54,7 +55,7 @@ async function main() {
     return out;
   };
   const pub = await pageAll((from) =>
-    db.from("candidates").select("id, status, source, attribution, created_at, published_at, tags")
+    db.from("candidates").select("id, status, source, attribution, created_at, published_at, tags, caption_html")
       .eq("status", "published").gte("published_at", since).order("published_at").range(from, from + 999),
   );
   const perDay = new Map<string, number>();
@@ -76,13 +77,22 @@ async function main() {
     byArchive.set(a, (byArchive.get(a) ?? 0) + 1);
   }
   console.log(`  архивы в ленте: ${[...byArchive].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([a, n]) => `${a} ${n}`).join(", ")}`);
+  const nations = (rows: Row[]) => {
+    const m = new Map<string, number>();
+    for (const r of rows) {
+      const n = postNation(r as never) || "?";
+      m.set(n, (m.get(n) ?? 0) + 1);
+    }
+    return [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n} (${Math.round((100 * n) / rows.length)}%)`).join(", ");
+  };
+  console.log(`  страны в ленте: ${nations(pub)}`);
   const byFeed = new Map<string, number>();
   for (const r of pub) byFeed.set(feedOf(r), (byFeed.get(feedOf(r)) ?? 0) + 1);
   console.log(`  рубрики в ленте: ${[...byFeed].sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${n}`).join(", ")}`);
 
   // 4. резерв
   const reserve = await pageAll((from) =>
-    db.from("candidates").select("id, status, source, attribution, created_at, published_at, tags")
+    db.from("candidates").select("id, status, source, attribution, created_at, published_at, tags, caption_html")
       .in("status", ["new", "shown", "approved"]).not("caption_html", "is", null).range(from, from + 999),
   );
   const stock = new Map<string, number>();
@@ -90,6 +100,7 @@ async function main() {
   const verified = reserve.filter((r) => r.tags?.verified).length;
   console.log(`\nРЕЗЕРВ: ${reserve.length} постов = ${(reserve.length / times.length).toFixed(1)} дн. ленты; сверено ${verified}, не сверено ${reserve.length - verified}`);
   console.log(`  по статусам: ${["new", "shown", "approved"].map((s) => `${s} ${reserve.filter((r) => r.status === s).length}`).join(", ")}`);
+  console.log(`  страны в резерве: ${nations(reserve)}`);
   console.log(`  по рубрикам: ${FEED_RUBRICS.map((f) => `${f.key} ${stock.get(f.key) ?? 0}`).join(", ")}`);
   const oldest = reserve.map((r) => r.created_at).sort()[0];
   if (oldest) console.log(`  самый старый в резерве: ${oldest.slice(0, 10)}`);
