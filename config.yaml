@@ -238,6 +238,32 @@ sources:
         terms: ["1991", "Desert Storm", "Allied Force"]
       # плакаты Второй мировой: по дереву и со словом poster - без слова
       # дерево приносило фотографии Палмера, попавшие в категорию плакатов
+  # 2.0 (07.12), редакция: «фото реальных знаменитостей, которых знают все».
+  # Проба 9 с раннера: Нацархив Нидерландов (Anefo, CC0) снимал мировых
+  # звёзд на гастролях - датировано, 2000-4000 px. Только имена мирового
+  # уровня: местную эстраду Anefo редакция удаляла (22.11)
+  stars:
+    enabled: true
+    weight: 15
+    archives:
+      - category: "Images from Nationaal Archief"
+        attribution: "Нацархив Нидерландов"
+        lang: "nl"
+        deep: true
+        terms: ["Beatles", "Rolling Stones", "Louis Armstrong", "Audrey Hepburn", "Ella Fitzgerald",
+                "Kirk Douglas", "Sophia Loren", "Marlene Dietrich", "Elizabeth Taylor", "Frank Sinatra",
+                "Duke Ellington", "Cassius Clay", "Brigitte Bardot", "Ingrid Bergman", "Charlie Chaplin",
+                "Grace Kelly", "Pele", "Bob Dylan", "Jimi Hendrix", "Josephine Baker", "Romy Schneider",
+                "Gina Lollobrigida", "Jerry Lewis", "Harry Belafonte", "Cliff Richard", "ABBA",
+                "Gagarin", "Neil Armstrong", "Salvador Dali", "Picasso"]
+      - category: "Yuri Gagarin"
+        attribution: "Гагарин"
+        lang: "en"
+        terms: [""]
+      - category: "Apollo 11"
+        attribution: "Apollo 11"
+        lang: "en"
+        terms: [""]
   events:
     # выключено 22.11: Гинденбург, Аполлон и прочие мирные события редакция
     # удаляла - по её удалениям за 30 дней невоенное уходит в 63% случаев

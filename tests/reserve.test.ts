@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAYS_OF_BUFFER, MIN_BATCH, MIN_TARGET, planFromCounts, quotaDay } from "../src/reserve.js";
+import { DAYS_OF_BUFFER, MIN_BATCH, MIN_TARGET, REFRESH_BATCH, RESERVE_CEILING, planFromCounts, quotaDay } from "../src/reserve.js";
 
 const PREFILTER_KEEP = 30;
 const plan = (available: number, slots = 5) =>
@@ -13,9 +13,10 @@ describe("planFromCounts", () => {
     expect(plan(0, 2).target).toBe(2 * DAYS_OF_BUFFER);
   });
 
-  it("резерв полон - сбор не нужен", () => {
-    expect(plan(target()).keep).toBe(0);
-    expect(plan(target() * 2).keep).toBe(0);
+  it("резерв полон - освежающая партия (2.0), выше потолка - сбор не нужен", () => {
+    expect(plan(target()).keep).toBe(REFRESH_BATCH);
+    expect(plan(target() * RESERVE_CEILING - 1).keep).toBe(REFRESH_BATCH);
+    expect(plan(target() * RESERVE_CEILING).keep).toBe(0);
   });
 
   it("резерв пуст - берём партию с запасом на выбраковку", () => {

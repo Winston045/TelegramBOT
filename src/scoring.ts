@@ -32,10 +32,16 @@ export type VisionScore = {
 };
 
 /** Схема полей оценки в JSON-ответе анализа (analyze.ts). */
-export const SCORE_FIELDS_SCHEMA = `"score_why": "<до 80 символов: чем кадр хорош или слаб>", "score": <0-100>, "tags": {"period": "<конкретный конфликт или эпоха: "pre_ww1" | "WW1" | "russian_civil_war" | "interwar" | "spanish_civil_war" | "winter_war" | "WW2" | "korea" | "vietnam" | "cold_war" | "afghanistan" | "modern" - выбирай самый точный, cold_war только если точнее не определить; "modern" - после 1991 года>", "region": "<регион, напр. "europe" | "ussr" | "usa" | "asia" | "africa" | "pacific">", "subject": "<тема одним словом, напр. "armor" | "aviation" | "street" | "portrait" | "navy" | "homefront" | "infantry" | "artillery" | "pow" | "medicine" | "leader" - вожди, политики и генералы как главные герои кадра (Гитлер, Сталин, Черчилль, смотры и церемонии с ними) всегда "leader">", "military": <true|false - война и армия или мирный сюжет>, "action": <true|false - в кадре что-то происходит или это статика/постановка>, "color": <true|false - подлинный цветной снимок эпохи>, "hook": "<крючок кадра: "trophy" | "wreck" | "moment" | "rare" | "oddity" | "human" | "action" | "none" - см. критерии>", ${STORY_SCHEMA}, ${FEED_SCHEMA}}, "unsafe": <true|false>`;
+export const SCORE_FIELDS_SCHEMA = `"score_why": "<до 80 символов: чем кадр хорош или слаб>", "score": <0-100>, "tags": {"period": "<конкретный конфликт или эпоха: "pre_ww1" | "WW1" | "russian_civil_war" | "interwar" | "spanish_civil_war" | "winter_war" | "WW2" | "korea" | "vietnam" | "cold_war" | "afghanistan" | "modern" - выбирай самый точный, cold_war только если точнее не определить; "modern" - после 1991 года>", "region": "<регион, напр. "europe" | "ussr" | "usa" | "asia" | "africa" | "pacific">", "subject": "<тема одним словом, напр. "armor" | "aviation" | "street" | "portrait" | "navy" | "homefront" | "infantry" | "artillery" | "pow" | "medicine" | "celebrity" - мировая знаменитость (кинозвезда, музыкант, спортсмен, учёный, космонавт), которую узнает любой зритель | "leader" - вожди, политики и генералы как главные герои кадра (Гитлер, Сталин, Черчилль, смотры и церемонии с ними) всегда "leader">", "military": <true|false - война и армия или мирный сюжет>, "action": <true|false - в кадре что-то происходит или это статика/постановка>, "color": <true|false - подлинный цветной снимок эпохи>, "hook": "<крючок кадра: "trophy" | "wreck" | "moment" | "rare" | "oddity" | "human" | "action" | "none" - см. критерии>", ${STORY_SCHEMA}, ${FEED_SCHEMA}}, "unsafe": <true|false>`;
 
 /** Крючки, ради которых пост стоит публиковать. "none" - крючка нет. */
 export const HOOKS = ["trophy", "wreck", "moment", "rare", "oddity", "human", "action"] as const;
+
+/** Мирный кадр, который канал берёт (2.0): мировая звезда или диковина с крючком. */
+export function civilianWelcome(tags: { feed?: string; subject?: string; hook?: string }): boolean {
+  if (tags.feed === "celebrity" || tags.subject === "celebrity") return true;
+  return tags.feed === "oddity" && (tags.hook === "oddity" || tags.hook === "rare");
+}
 
 /** Решение о кандидате: пускаем в резерв или отсеиваем и почему. */
 export type GateVerdict = { pass: true } | { pass: false; reason: "dull" | "hookless" | "civilian" };
@@ -55,14 +61,18 @@ export function passesGate(
 ): GateVerdict {
   // редакция (22.11, разбор её удалений за 30 дней): невоенный кадр -
   // эстрада, тыл в цвете, Гинденбург, плакаты - удаляется в 63% случаев,
-  // военный - в 19%. Мирный сюжет в канал больше не берём
-  if (analysis.tags.military === false) return { pass: false, reason: "civilian" };
+  // военный - в 19%. Мирный сюжет в канал не берём, кроме двух рубрик 2.0
+  // (07.12): мировая знаменитость и настоящая диковина - «все, что людям
+  // интересно». Местная эстрада по-прежнему мимо: её рубрика не celebrity
+  if (analysis.tags.military === false && !civilianWelcome(analysis.tags)) return { pass: false, reason: "civilian" };
   if (analysis.score < limits.minScore) return { pass: false, reason: "dull" };
   const hook = analysis.tags.hook ?? "none";
   const known = (HOOKS as readonly string[]).includes(hook);
   // незнакомое значение тега считаем отсутствием крючка: модель могла
   // придумать своё слово, и молча пропускать такой кадр нельзя
-  if ((!known || hook === "none") && analysis.score < limits.hooklessMinScore) {
+  // мировая звезда в кадре сама по себе крючок: её узнают
+  const celebrity = analysis.tags.feed === "celebrity" || analysis.tags.subject === "celebrity";
+  if ((!known || hook === "none") && !celebrity && analysis.score < limits.hooklessMinScore) {
     return { pass: false, reason: "hookless" };
   }
   return { pass: true };
@@ -169,6 +179,10 @@ hook: "none" - это ровно то, из-за чего лента стано�
   вождей: этот тег придерживает такие кадры в ленте;
 - military: true, если война и армия (фронт, техника, флот, авиация, тыл
   войны, пленные, разрушения, военачальники); false для мирного сюжета;
+- subject "celebrity" и feed "celebrity" - только для МИРОВОЙ звезды,
+  которую узнает зритель в России и где угодно: Мэрилин Монро, Элвис,
+  Синатра, Чаплин, Эйнштейн, Мохаммед Али, Гагарин, «Битлз». Местная
+  эстрада, забытые артисты, чиновники - не celebrity;
 - hook РЕШАЕТ СУДЬБУ КАДРА: со значением "none" снимок в канал не
   попадёт вовсе, если оценка не исключительная. Поэтому тег нужен
   честный - см. список крючков выше;

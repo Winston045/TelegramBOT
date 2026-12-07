@@ -258,6 +258,8 @@ export const commons = commonsAdapter("commons");
  * человеческую историю. Долю мирного в ленте держит планировщик.
  */
 export const events = commonsAdapter("events");
+/** Звёзды эпохи (2.0): мировые знаменитости - свой пул, свои курсоры и свой вес. */
+export const stars = commonsAdapter("stars");
 
 // служебные категории Викисклада, из которых темы не выйдет
 const SERVICE_CATEGORY =

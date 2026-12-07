@@ -29,7 +29,16 @@ import { LIMITED_NATIONS, postNation, RESERVE_TTL_DAYS } from "./plan.js";
  * Неделя запаса (21 пост) - это выбор для правил ленты; срок годности
  * резерва поднят до 14 дней, чтобы запас не сгорал раньше очереди.
  */
-export const DAYS_OF_BUFFER = 7;
+export const DAYS_OF_BUFFER = 10;
+/**
+ * 2.0 (07.12), редакция: «не стоит экономить квоту - больше половины
+ * сгорает к 11:00». Полный резерв больше не повод простаивать: сбор берёт
+ * освежающую партию - она приносит рубрики и страны, которых не хватает
+ * (сбор под заказ, yield.ts), и сетке есть из чего выбирать. Потолок -
+ * двойной запас: выше резерв только стареет.
+ */
+export const REFRESH_BATCH = 15;
+export const RESERVE_CEILING = 2;
 /**
  * Меньше этого партию собирать не стоит. Было 6, но при выходе 25-35%
  * такая партия - лотерея: утро 08.11 дало 1 кадр из 5, потому что все
@@ -75,7 +84,11 @@ export function planFromCounts(
   const target = Math.max(MIN_TARGET, slotsPerDay * DAYS_OF_BUFFER);
   const deficit = target - available;
   const keep =
-    deficit <= 0 ? 0 : Math.min(prefilterKeep, Math.max(MIN_BATCH, deficit * OVERSHOOT));
+    available >= target * RESERVE_CEILING
+      ? 0
+      : deficit <= 0
+        ? Math.min(prefilterKeep, REFRESH_BATCH)
+        : Math.min(prefilterKeep, Math.max(MIN_BATCH, deficit * OVERSHOOT));
   return { available, target, keep };
 }
 

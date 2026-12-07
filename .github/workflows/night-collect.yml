@@ -1,0 +1,64 @@
+name: night-collect
+
+# 2.0 (07.12), редакция: «не стоит экономить квоту - больше половины
+# сгорает к 11 часам». Квота Gemini обнуляется в 11:00 МСК (полночь в
+# Калифорнии), и всё, что дневной сбор, добор и вычитка не потратили, -
+# пропадает. Ночной прогон в 05:40 МСК добирает резерв (сбор под заказ:
+# недобранные рубрики и страны) и сверяет его с источниками - на остатке
+# вчерашней квоты, до её сброса. Карточки не шлёт: ночью чат не будим,
+# новые кадры придут карточками с утренним сбором.
+
+on:
+  schedule:
+    - cron: "40 2 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: collector
+  cancel-in-progress: false
+
+jobs:
+  night:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+      EDITORS_CHAT_ID: ${{ secrets.EDITORS_CHAT_ID }}
+      EDITOR_USER_IDS: ${{ secrets.EDITOR_USER_IDS }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+      NARA_API_KEY: ${{ secrets.NARA_API_KEY }}
+      EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+    steps:
+      - name: Секреты настроены?
+        id: guard
+        run: |
+          if [ -n "$BOT_TOKEN" ] && [ -n "$SUPABASE_URL" ] && [ -n "$GEMINI_API_KEY$GEMINI_API_KEYS" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "секреты не настроены — запуск пропущен"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.guard.outputs.ok == 'true'
+      - uses: actions/setup-node@v5
+        if: steps.guard.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci || npm install
+        if: steps.guard.outputs.ok == 'true'
+      - name: Сколько собирать
+        id: plan
+        if: steps.guard.outputs.ok == 'true'
+        run: npx tsx scripts/plan-collect.ts --cap 50
+      - name: Ночной сбор на остатке квоты
+        if: steps.plan.outputs.need == 'true'
+        run: npm run collect -- --keep ${{ steps.plan.outputs.keep }} --budget-min 70 --careful --raw 250
+      # сверка резерва с источниками - то, что не успели днём
+      - name: Сверка резерва
+        if: always() && steps.guard.outputs.ok == 'true'
+        run: npx tsx scripts/verify-reserve.ts --apply --limit 60
