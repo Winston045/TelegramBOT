@@ -282,6 +282,31 @@ const NATION_WORDS: Array<[RegExp, string]> = [
   [/ирландск/i, "ireland"],
 ];
 
+/** Ключ страны → имя для отчётов в чате. */
+export const NATION_LABELS: Record<string, string> = {
+  usa: "США",
+  uk: "Британия",
+  germany: "Германия",
+  ussr: "СССР",
+  japan: "Япония",
+  france: "Франция",
+  poland: "Польша",
+  finland: "Финляндия",
+  italy: "Италия",
+  netherlands: "Нидерланды",
+  australia: "Австралия",
+  canada: "Канада",
+  hungary: "Венгрия",
+  china: "Китай",
+  yugoslavia: "Югославия",
+  israel: "Израиль",
+  ireland: "Ирландия",
+};
+
+export function nationLabel(key: string): string {
+  return NATION_LABELS[key] ?? key;
+}
+
 /** Видимый текст описания - без цитат и подписи канала. */
 function captionBody(captionHtml: string | null | undefined): string {
   if (!captionHtml) return "";

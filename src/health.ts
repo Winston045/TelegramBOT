@@ -189,11 +189,7 @@ export async function reportHealth(db: SupabaseClient, _cfg: AppConfig): Promise
   const problems = findProblems(last, history);
   if (!problems.length) return;
 
-  const lines = [
-    "Сбор прошёл, но есть на что посмотреть:",
-    "",
-    ...problems.map((p) => `- ${p.text}`),
-  ];
+  const lines = ["<b>Сбор: замечания</b>", ...problems.map((p) => `− ${p.text}`)];
   try {
     await sendMessageHtml(env.editorsChatId, lines.join("\n"));
   } catch (err) {

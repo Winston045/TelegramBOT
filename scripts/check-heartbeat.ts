@@ -13,6 +13,8 @@ const COLLECTOR_MAX_AGE_H = 26; // суточный крон + запас на �
 const PUBLISHER_MAX_AGE_H = 2;  // крон каждые 15 минут
 const ALERT_THROTTLE_H = 20;    // не чаще одного алерта в ~сутки
 
+const JOB_LABELS = { collector: "Сбор", publisher: "Автопостинг" } as const;
+
 function hoursSince(iso: string | null): number {
   if (!iso) return Infinity;
   return (Date.now() - new Date(iso).getTime()) / 3_600_000;
@@ -38,8 +40,8 @@ async function main() {
       // Cloudflare внутри HTML-сообщения ломала разбор («can't parse
       // entities»), и тревога не доходила ровно во время аварии
       problems.push(
-        `Сбой: ${job} — последний успех ${ageText}.` +
-          (row?.last_error ? `\nОшибка: ${escapeHtml(String(row.last_error).slice(0, 500))}` : ""),
+        `<b>${JOB_LABELS[job]}: не работает</b>\nПоследний успех: ${ageText}` +
+          (row?.last_error ? `\nОшибка: ${escapeHtml(String(row.last_error).slice(0, 300))}` : ""),
       );
     }
   }

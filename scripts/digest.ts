@@ -1,5 +1,5 @@
 /**
- * Утренняя сводка в чат редакторов: очередь, план на сегодня, здоровье.
+ * Утренняя сводка в чат редакторов: сегодня, неделя, сбор.
  * Запускается в конце ежедневного воркфлоу, после отправки карточек.
  */
 import { loadConfig } from "../src/config.js";
@@ -8,8 +8,8 @@ import { env } from "../src/env.js";
 import { sendMessageHtml } from "../src/telegram.js";
 import { countPublishedToday, slotsPassed } from "../src/schedule.js";
 import { loadBoolSetting, loadPublishTimes, loadSetting } from "../src/settings.js";
-import { archiveKey, postNation, RESERVE_TTL_DAYS } from "../src/plan.js";
-import { storyLine } from "../src/story.js";
+import { nationLabel, postNation, RESERVE_TTL_DAYS } from "../src/plan.js";
+import { plural } from "../src/menu.js";
 import { FEED_RUBRICS, feedDeficits, feedOf, normalizeFeedMode, weeklyTargets } from "../src/feed.js";
 import { readFileSync } from "node:fs";
 
@@ -27,8 +27,8 @@ function moscow(iso: string | null): string {
   if (!iso) return "давно";
   return new Intl.DateTimeFormat("ru-RU", {
     timeZone: "Europe/Moscow",
-    day: "2-digit",
-    month: "2-digit",
+    day: "numeric",
+    month: "long",
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(iso));
@@ -91,44 +91,27 @@ async function main() {
   const available = queued + (autoPublish ? (reserve ?? 0) : 0);
   const willGo = Math.min(available, slotsLeft.length);
 
-  // разнообразие за неделю: перекос виден цифрами, а не через неделю глазами
+  // неделя: страны и рубрики против нормы. Редакция 2.0 («отчёты
+  // слишком мусорные»): без внутренних ключей архивов и эпох, только то,
+  // по чему видно перекос, и только человеческими словами
   const weekAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
   const { data: week } = await db
     .from("candidates")
     .select("attribution, source, tags, caption_html")
     .eq("status", "published")
     .gte("published_at", weekAgo);
-  const tally = (values: string[]) => {
-    const counts = new Map<string, number>();
-    for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([k, n]) => `${k} ${n}`)
-      .join(", ");
-  };
   const weekRows = week ?? [];
-  const archivesLine = tally(
-    weekRows.map(
-      (r) =>
-        archiveKey((r as { attribution?: string | null }).attribution) ||
-        ((r as { source?: string | null }).source ?? ""),
-    ),
-  );
-  // типы сюжетов (src/story.ts): про что лента, а не откуда кадры
-  const weekStories = storyLine(
-    weekRows.map((r) => ({
-      story: (r.tags as { story?: string } | null)?.story,
-      color: (r.tags as { color?: boolean } | null)?.color,
-      nation: postNation(r as { caption_html?: string | null; attribution?: string | null; source?: string | null }),
-    })),
-  );
-  const periodsLine = tally(
-    weekRows.map((r) => (r.tags as { period?: string } | null)?.period ?? ""),
-  );
+  const nationCounts = new Map<string, number>();
+  for (const r of weekRows) {
+    const n = postNation(r as { caption_html?: string | null; attribution?: string | null; source?: string | null });
+    if (n) nationCounts.set(n, (nationCounts.get(n) ?? 0) + 1);
+  }
+  const nationsLine = [...nationCounts.entries()]
+    .sort((x, y) => y[1] - x[1])
+    .slice(0, 5)
+    .map(([k, n]) => `${nationLabel(k)} ${n}`)
+    .join(", ");
 
-  // сетка рубрик (src/feed.ts): что вышло за неделю против нормы и что
-  // лежит в резерве - голодная рубрика видна цифрой, а не догадкой
   const feedMode = normalizeFeedMode(await loadSetting("feed_mode"));
   const { data: reserveRows } = await db
     .from("candidates")
@@ -143,42 +126,49 @@ async function main() {
     const f = feedOf(r as { tags?: { feed?: string } | null });
     weekFeeds.set(f, (weekFeeds.get(f) ?? 0) + 1);
   }
-  const gridWeek = FEED_RUBRICS.map(
+  // недобор - рубрики, которых вышло меньше нормы хотя бы на один пост
+  const behind = FEED_RUBRICS.filter((r) => (targets.get(r.key) ?? 0) - (weekFeeds.get(r.key) ?? 0) >= 1).map(
     (r) => `${r.label} ${weekFeeds.get(r.key) ?? 0}/${Math.round(targets.get(r.key) ?? 0)}`,
-  ).join(", ");
+  );
   const stock = feedDeficits((reserveRows ?? []) as Array<{ tags?: { feed?: string } | null }>, perWeek);
-  const stockLine = stock.filter((s) => s.stock > 0).map((s) => `${s.label} ${s.stock}`).join(", ");
   const hungry = stock.filter((s) => s.stock === 0 && s.need >= 1).map((s) => s.label);
-  const gridBlock = [
-    `Сетка рубрик (${feedMode === "on" ? "включена" : feedMode === "shadow" ? "в тени, выбирает старый планировщик" : "выключена"})`,
-    `вышло за неделю / норма − ${gridWeek}`,
-    `в резерве − ${stockLine || "пусто"}`,
-    hungry.length ? `пусто в резерве − ${hungry.join(", ")}: сбор ищет их первыми` : "все рубрики с запасом",
-  ].join("\n");
+  const verified = (reserveRows ?? []).filter(
+    (r) => (r.tags as { verified?: string } | null)?.verified,
+  ).length;
 
-  const lines = [
-    "Сводка на утро",
-    "",
-    `Готово к выходу: ${available}` + (queued ? ` (из них на время: ${queued})` : ""),
-    `Новых карточек в чате: ${newCards ?? 0} - выйдут сами, лишнее удалите`,
-    willGo > 0
-      ? `Сегодня выйдут: ${slotsLeft.slice(0, willGo).join(", ")} (МСК)` +
-        (autoPublish ? " - автопостингом" : "")
-      : available === 0
-        ? "Сегодня публиковать нечего - запустите /more"
-        : `Слоты на сегодня уже прошли, очередь пойдёт завтра с ${times[0]}`,
-    `Уже вышло сегодня: ${publishedToday}`,
-    "",
-    `Последний сбор: ${moscow(hb?.last_ok ?? null)}${hb?.last_error ? " - была ошибка, смотрите /status" : ""}`,
-    "",
-    weekRows.length
-      ? `За неделю (${weekRows.length} постов):\nсюжеты − ${weekStories}\nархивы − ${archivesLine || "нет данных"}\nэпохи − ${periodsLine || "нет данных"}`
-      : "За неделю постов не было",
-    "",
-    gridBlock,
-    "",
-    `<i>v${botVersion()}</i>`,
-  ];
+  const days = Math.floor(available / Math.max(1, times.length));
+  const today = new Intl.DateTimeFormat("ru-RU", { timeZone: tz, day: "numeric", month: "long" }).format(now);
+  const lines: string[] = [`<b>Утро, ${today}</b>`, ""];
+
+  lines.push("<b>Сегодня</b>");
+  if (willGo > 0) {
+    lines.push(`Выйдут: ${slotsLeft.slice(0, willGo).join(", ")}`);
+  } else if (available === 0) {
+    lines.push("Выйдут: нечего − нужен сбор");
+  } else {
+    lines.push(`Выйдут: завтра с ${times[0]}`);
+  }
+  if (publishedToday) lines.push(`Уже вышло: ${publishedToday}`);
+  lines.push(`Готово к выходу: ${available}, запас ${days} дн.`);
+  if (!autoPublish) lines.push("Автопостинг: выкл");
+  if (newCards) lines.push(`Новых карточек: ${newCards}`);
+
+  lines.push("", `<b>Неделя</b> − ${weekRows.length} ${plural(weekRows.length, "пост", "поста", "постов")}`);
+  if (weekRows.length) {
+    if (nationsLine) lines.push(`Страны: ${nationsLine}`);
+    if (feedMode === "off") {
+      lines.push("Сетка рубрик: выкл");
+    } else {
+      lines.push(behind.length ? `Недобор: ${behind.join(", ")}` : "Рубрики: норма выполнена");
+    }
+  }
+  if (hungry.length) lines.push(`Нет в резерве: ${hungry.join(", ")}`);
+
+  lines.push("", "<b>Сбор</b>");
+  lines.push(`Последний: ${moscow(hb?.last_ok ?? null)}${hb?.last_error ? ", с ошибкой" : ""}`);
+  lines.push(`Сверка фактов: ${verified} из ${(reserveRows ?? []).length}`);
+
+  lines.push("", `<i>Бот ${botVersion()}</i>`);
 
   await sendMessageHtml(env.editorsChatId, lines.join("\n"));
   console.log("сводка отправлена");

@@ -464,18 +464,24 @@ async function main() {
   // в тестовом режиме это разные каналы
   const target = env.channelId.startsWith("@") ? env.channelId : cfg.channel.id;
   const postUrl = `https://t.me/${channelSlug(target)}/${msgId}`;
+  // редакция 2.0: одобрять не нужно - в подтверждении только ссылка и
+  // запас, без «очередь короче N - стоит одобрить ещё»
   const { count } = await db
     .from("candidates")
     .select("id", { count: "exact", head: true })
-    .eq("status", "approved");
+    .in("status", ["new", "shown", "approved"])
+    .not("caption_html", "is", null)
+    .gte("created_at", new Date(Date.now() - RESERVE_TTL_DAYS * 24 * 3600 * 1000).toISOString());
   const left = count ?? 0;
-
-  let confirmation = autoPicked
-    ? `Автопостинг: опубликован пост #${post.id} (выбран ботом): ${postUrl}\nВ очереди осталось: ${left}.`
-    : `Опубликован пост #${post.id}: ${postUrl}\nВ очереди осталось: ${left}.`;
-  if (left < cfg.publish.min_queue_warning) {
-    confirmation += `\nОчередь короче ${cfg.publish.min_queue_warning} - стоит одобрить ещё.`;
+  const days = Math.floor(left / Math.max(1, times.length));
+  const lines = [
+    `Вышел <a href="${postUrl}">пост #${post.id}</a>${autoPicked ? " − автопостинг" : ""}`,
+    `Готово к выходу: ${left}, запас ${days} дн.`,
+  ];
+  if (left < Math.max(cfg.publish.min_queue_warning, times.length * 2)) {
+    lines.push("Запас на исходе − нужен сбор");
   }
+  const confirmation = lines.join("\n");
   const confirmId = await sendMessageHtml(env.editorsChatId, confirmation);
   await rememberEphemeral(db, env.editorsChatId, confirmId);
 

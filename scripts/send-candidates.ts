@@ -10,6 +10,7 @@ import { env } from "../src/env.js";
 import { pickBalanced } from "../src/balance.js";
 import { rank, type PlanCandidate } from "../src/plan.js";
 import { buildServiceLine } from "../src/service_line.js";
+import { FEED_RUBRICS } from "../src/feed.js";
 import { rubricOf } from "../src/rubrics.js";
 import { isDeadImageError, sendMessageHtml, sendPhotoHtml } from "../src/telegram.js";
 import { visibleLength, CAPTION_LIMIT } from "../src/validate.js";
@@ -74,9 +75,10 @@ async function main() {
 
   let sent = 0;
   for (const c of picked) {
+    const tags = c.tags as { rubric?: string; feed?: string } | null;
     const serviceLine = buildServiceLine(
       c,
-      rubricOf((c.tags as { rubric?: string } | null)?.rubric)?.title,
+      FEED_RUBRICS.find((r) => r.key === tags?.feed)?.label ?? rubricOf(tags?.rubric)?.title,
     );
     // модель 15.11: одобрять не нужно - карточка уже в очереди и выйдет
     // сама; человек только удаляет лишнее или выпускает раньше

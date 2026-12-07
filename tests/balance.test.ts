@@ -73,9 +73,18 @@ describe("pickBalanced", () => {
 
 describe("служебная строка", () => {
   it("строится и парсится обратно", () => {
-    const line = buildServiceLine({ id: 123, source: "loc", quote_kind: "observation" });
-    expect(line).toBe("<i>#123 · loc · observation</i>");
-    expect(parseCandidateId("Подпись...\n\n#123 · loc · observation")).toBe(123);
+    const line = buildServiceLine({ id: 123, source: "loc" });
+    expect(line).toBe("<i>#123 · loc</i>");
+    expect(parseCandidateId("Подпись...\n\n#123 · loc")).toBe(123);
+  });
+
+  it("архив из атрибуции и рубрика словом", () => {
+    const line = buildServiceLine(
+      { id: 7, source: "commons", attribution: "Bundesarchiv, Koch / CC BY-SA 3.0 de" },
+      "техника на земле",
+    );
+    expect(line).toBe("<i>#7 · Bundesarchiv · техника на земле</i>");
+    expect(parseCandidateId(line.replace(/<[^>]+>/g, ""))).toBe(7);
   });
 
   it("не путает # в остальном тексте", () => {
