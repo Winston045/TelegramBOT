@@ -172,6 +172,12 @@ jobs:
             quotes)
               n=$(grep -oP 'quotes:\K\d+' .github/report.trigger || true)
               npx tsx scripts/quotes-report.ts ${n:-40} ;;
+            # ручная правка подписи: setcaption id:996 (текст - .github/captions/996.html)
+            setcaption)
+              i=$(grep -oP 'id:\K\d+' .github/report.trigger || true)
+              npx tsx scripts/set-caption.ts --id "${i:-0}" --file ".github/captions/${i:-0}.html" ;;
+            # переписать подписи знаменитостей в резерве на текущих правилах
+            recaption) npx tsx scripts/caption-preview.ts celeb --apply ;;
             preview)
               # подписи на текущих промптах по готовым кадрам: было → стало,
               # без записи в базу; ids:445,419 - какие кадры взять

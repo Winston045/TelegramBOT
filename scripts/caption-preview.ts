@@ -93,6 +93,8 @@ async function main() {
   const arg = process.argv[2] ?? "";
   const apply = process.argv.includes("--apply");
   const all = arg === "all";
+  // celeb - резерв со знаменитостями (07.12: участники групп без пояснений)
+  const celeb = arg === "celeb";
   // recent:10 - последние вышедшие посты, правка и в канале
   const recent = Number(arg.match(/^recent:(\d+)$/)?.[1] ?? 0);
   let written = 0;
@@ -117,13 +119,21 @@ async function main() {
     : await query
         .in("status", ["new", "shown", "approved"])
         .order("id", { ascending: false })
-        .limit(all ? 200 : 6);
+        .limit(all || celeb ? 300 : 6);
   if (error) throw new Error(error.message);
+  if (celeb && data) {
+    const isCeleb = (r: { source?: string; tags?: unknown }) => {
+      const t = (r.tags ?? {}) as { feed?: string; subject?: string };
+      return r.source === "stars" || t.feed === "celebrity" || t.subject === "celebrity";
+    };
+    data.splice(0, data.length, ...data.filter(isCeleb));
+    console.log(`резерв со знаменитостями: ${data.length}`);
+  }
 
   const today = new Date().toISOString().slice(0, 10);
   for (const r of (data ?? []) as Row[]) {
     // повторный прогон резерва: уже переписанное сегодня не трогаем
-    if (apply && all && (r.tags as { requoted?: string } | null)?.requoted === today) continue;
+    if (apply && (all || celeb) && (r.tags as { requoted?: string } | null)?.requoted === today) continue;
     const item: RawItem = {
       sourceId: r.source_id,
       sourceUrl: r.source_url,
