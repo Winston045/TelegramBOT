@@ -1,1 +1,1 @@
-drop ids:1029 1796729420
+probe file:scripts/probe-world.yaml 1796730984

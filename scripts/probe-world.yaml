@@ -1,0 +1,39 @@
+# Проба 12 (08.12): весь мир. Редакция: «Швеция, Великобритания, Германия,
+# Франция, Испания, Португалия, Россия, Африка, Азия - везде происходили
+# интересные события». События и архивы стран, которых в ленте нет.
+commons:
+  # Латинская Америка
+  - { category: "Mexican Revolution", lang: "en", deep: true }
+  - { category: "Cuban Revolution", lang: "en", deep: true }
+  # Испания и Португалия
+  - { category: "Spanish Civil War", lang: "en", deep: true }
+  - { category: "Carnation Revolution", lang: "en", deep: true }
+  - { category: "Portuguese Colonial War", lang: "en", deep: true }
+  # Африка
+  - { category: "Second Boer War", lang: "en", deep: true }
+  - { category: "Algerian War", lang: "en", deep: true }
+  - { category: "Mau Mau Uprising", lang: "en", deep: true }
+  - { category: "Second Italo-Ethiopian War", lang: "en", deep: true }
+  # Азия
+  - { category: "Boxer Rebellion", lang: "en", deep: true }
+  - { category: "Russo-Japanese War", lang: "en", deep: true }
+  - { category: "Partition of India", lang: "en", deep: true }
+  - { category: "Chinese Civil War", lang: "en", deep: true }
+  - { category: "First Indochina War", lang: "en", deep: true }
+  - { category: "Images from the Tropenmuseum", lang: "nl", deep: true, terms: ["1910", "1930", "1946", "Atjeh", "Suriname"] }
+  # Европа
+  - { category: "Gallipoli campaign", lang: "en", deep: true }
+  - { category: "Winter War", lang: "en", deep: true }
+  - { category: "Greek Civil War", lang: "en", deep: true }
+  - { category: "Hungarian Revolution of 1956", lang: "en", deep: true }
+  - { category: "Photographs by Agence Meurisse", lang: "fr", deep: true }
+  - { category: "Images from the Deutsche Fotothek", lang: "de", deep: true, terms: ["1945", "1920", "1953"] }
+  # Скандинавия
+  - { category: "Images from the Swedish National Heritage Board", lang: "sv", deep: true, terms: ["1918", "1940", "1950"] }
+  - { category: "Images from Stockholm City Museum", lang: "sv", deep: true, terms: ["1910", "1940"] }
+  - { category: "Images from the National Library of Norway", lang: "no", deep: true, terms: ["1940", "1945"] }
+  - { category: "Images from Oslo Museum", lang: "no", deep: true, terms: ["1940", "1920"] }
+  - { category: "Images from the Royal Danish Library", lang: "da", deep: true, terms: ["1940", "1945"] }
+  # Библиотека Конгресса - мир
+  - { category: "Images from the Library of Congress", lang: "en", deep: true,
+      terms: ["Japan 1904", "China 1900", "India 1920", "Mexico 1914", "Ethiopia 1935", "Turkey 1915", "Persia"] }
