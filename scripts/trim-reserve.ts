@@ -79,17 +79,16 @@ async function main() {
   // вышедшие за месяц и лучшие посты резерва
   const { data: corpusRows } = await db
     .from("candidates")
-    .select("status, caption_html, published_at")
+    .select("status, caption_html, published_at, tags")
     .in("status", ["new", "shown", "approved", "published"])
     .not("caption_html", "is", null)
     .gte("created_at", new Date(Date.now() - 120 * 86_400_000).toISOString())
     .limit(2000);
-  const corpus = (corpusRows ?? []) as Array<{ status: string; caption_html: string; published_at: string | null }>;
-  const df = stemFrequency(corpus.map((r) => r.caption_html));
+  const corpus = (corpusRows ?? []) as Array<{ status: string; caption_html: string; published_at: string | null; tags: Record<string, unknown> | null }>;
+  const df = stemFrequency(corpus);
   const since30 = Date.now() - 30 * 86_400_000;
   const recent = corpus
-    .filter((r) => r.status === "published" && Date.parse(r.published_at ?? "") >= since30)
-    .map((r) => r.caption_html);
+    .filter((r) => r.status === "published" && Date.parse(r.published_at ?? "") >= since30);
   const series = seriesRepeats(all);
   const seriesIds = new Set(series.map((r) => r.id));
   const topical = topicRepeats(all.filter((r) => !seriesIds.has(r.id)), recent, df, corpus.length);

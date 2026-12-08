@@ -5,68 +5,105 @@
  * названия, ни фотосерия (queue.ts: seriesKey), ни событие (plan.ts:
  * eventKeys - город и год у них разные) их не поймали.
  *
- * Тема - редкое имя собственное в тексте поста: «Биафра», «Схипхол»,
- * «Роллинг Стоунз», «Хуэ». Редкое - встречается не больше чем в 2%
- * постов за последние месяцы (и не чаще трёх раз): «СССР», «Германия»,
- * «Сталинград» общие и темой не считаются. Два поста с общей редкой
- * темой - повтор: в резерве остаётся лучший, а тема, вышедшая в канал
- * за месяц, новый пост не пускает.
+ * Тема - статья о предмете или событии кадра (анализ называет её сам) и
+ * имя собственное в теле поста, если они редкие: не чаще 2% (имена -
+ * 1,5%) постов за 120 дней и не меньше шести. «World War II», «СССР»,
+ * «Сталинград» общие и темой не считаются. Два поста с общей темой -
+ * повтор: в резерве остаётся лучший, а тема, вышедшая в канал за месяц,
+ * новый пост не пускает. Первая версия брала имена по одному слову и
+ * склеила Луи и Нила Армстронгов, двух разных Василиев - сняла 22 поста
+ * из 40; ошибочно снятые возвращены (scripts/unreject.ts).
  */
 
-const plain = (html: string | null | undefined) =>
+type Row = { caption_html?: string | null; tags?: Record<string, unknown> | null };
+
+/** Тело поста без цитат, места-года и подписи канала. */
+const body = (html: string | null | undefined) =>
   (html ?? "")
+    .split(/<blockquote/i)[0]!
     .replace(/<a [^>]*>[\s\S]*?<\/a>/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&[a-z]+;/g, " ");
 
-/** Основы имён собственных: слово с заглавной не в начале предложения. */
+const stem = (w: string) => w.toLowerCase().replace(/ё/g, "е").slice(0, 5);
+
+/**
+ * Имена собственные тела поста: подряд идущие слова с заглавной - одно
+ * имя («Луи Армстронг» и «Нил Армстронг» - разные). Первое слово
+ * предложения - не имя, кроме названия в кавычках («Битлз»).
+ */
 export function properStems(html: string | null | undefined): string[] {
   const out = new Set<string>();
-  for (const sentence of plain(html).split(/(?<=[.!?…])\s+|\n+/)) {
+  for (const sentence of body(html).split(/(?<=[.!?…])\s+|\n+/)) {
     const words = sentence.trim().split(/\s+/);
+    let run: string[] = [];
+    const flush = () => {
+      if (run.length) out.add(run.join(" "));
+      run = [];
+    };
     words.forEach((raw, i) => {
-      // начало предложения - не имя («Стюардесса держит...»), кроме
-      // названия в кавычках («Битлз» на пресс-конференции)
-      if (i === 0 && !raw.startsWith("«")) return;
-      const w = raw.replace(/^[«"(]+/, "").match(/^[A-ZА-ЯЁ][a-zа-яё]{3,}/u)?.[0];
-      if (w) out.add(w.toLowerCase().replace(/ё/g, "е").slice(0, 5));
+      const w = raw.replace(/^[«"(]+/, "").match(/^[A-ZА-ЯЁ][a-zа-яё]{2,}/u)?.[0];
+      const name = w && (i > 0 || raw.startsWith("«"));
+      if (name) run.push(stem(w));
+      else flush();
+      if (/[,;:»")]$/.test(raw)) flush();
     });
+    flush();
   }
   return [...out];
 }
 
-/** Сколько постов упоминают каждую основу. */
-export function stemFrequency(corpus: Array<string | null | undefined>): Map<string, number> {
+/**
+ * Ключи темы поста: статьи Википедии о предмете и событии кадра (их
+ * называет анализ: «Nigerian Civil War», «The Rolling Stones», «Battle
+ * of the Somme») и имена из тела поста - имена только в своей рубрике
+ * (Одесса в «городе» и Одесса в «судьбе» - не повтор).
+ */
+export function topicKeys(r: Row): string[] {
+  const keys: string[] = [];
+  for (const f of ["subject_wiki", "event_wiki"]) {
+    const v = r.tags?.[f];
+    if (typeof v === "string" && v.trim() && v.trim() !== "-") keys.push(`w:${v.trim().toLowerCase()}`);
+  }
+  const feed = typeof r.tags?.feed === "string" ? r.tags.feed : "";
+  for (const n of properStems(r.caption_html)) keys.push(`n:${feed}:${n}`);
+  return keys;
+}
+
+/** Сколько постов несут каждый ключ. */
+export function stemFrequency(corpus: Row[]): Map<string, number> {
   const df = new Map<string, number>();
-  for (const html of corpus) for (const s of properStems(html)) df.set(s, (df.get(s) ?? 0) + 1);
+  for (const r of corpus) for (const k of new Set(topicKeys(r))) df.set(k, (df.get(k) ?? 0) + 1);
   return df;
 }
 
-/** Редкие основы поста - его темы. */
-export function topicsOf(html: string | null | undefined, df: Map<string, number>, corpusSize: number): string[] {
-  const limit = Math.max(3, Math.floor(corpusSize * 0.02));
-  return properStems(html).filter((s) => (df.get(s) ?? 0) <= limit);
+/** Редкие ключи поста - его темы. Частые («World War II», «СССР») - не темы. */
+export function topicsOf(r: Row, df: Map<string, number>, corpusSize: number): string[] {
+  // Биафра 08.12 - в пяти постах; Сталинград и Москва - в десятках
+  const wikiLimit = Math.max(6, Math.floor(corpusSize * 0.02));
+  const nameLimit = Math.max(6, Math.floor(corpusSize * 0.015));
+  return topicKeys(r).filter((k) => (df.get(k) ?? 0) <= (k.startsWith("w:") ? wikiLimit : nameLimit));
 }
 
 /**
  * Повторы тем в резерве: идём от лучшего поста к худшему, пост с темой,
  * уже занятой лучшим постом резерва или вышедшей недавно, - повтор.
  */
-export function topicRepeats<T extends { id: number; score?: number | null; caption_html?: string | null }>(
+export function topicRepeats<T extends Row & { id: number; score?: number | null }>(
   reserve: T[],
-  recentPublished: Array<string | null | undefined>,
+  recentPublished: Row[],
   df: Map<string, number>,
   corpusSize: number,
 ): Array<T & { topic: string }> {
   const taken = new Set<string>();
-  for (const html of recentPublished) for (const t of topicsOf(html, df, corpusSize)) taken.add(t);
+  for (const r of recentPublished) for (const t of topicsOf(r, df, corpusSize)) taken.add(t);
   const out: Array<T & { topic: string }> = [];
   const ranked = [...reserve].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.id - a.id);
   for (const r of ranked) {
-    const topics = topicsOf(r.caption_html, df, corpusSize);
+    const topics = topicsOf(r, df, corpusSize);
     const hit = topics.find((t) => taken.has(t));
     if (hit) {
-      out.push({ ...r, topic: hit });
+      out.push({ ...r, topic: hit.replace(/^[wn]:([a-z]*:)?/, "") });
       continue;
     }
     for (const t of topics) taken.add(t);

@@ -357,17 +357,17 @@ async function main() {
     const since30 = Date.now() - 30 * 86_400_000;
     const { data: corpus } = await db
       .from("candidates")
-      .select("status, caption_html, published_at")
+      .select("status, caption_html, published_at, tags")
       .in("status", ["new", "shown", "approved", "published"])
       .not("caption_html", "is", null)
       .gte("created_at", since120)
       .limit(2000);
-    const rows = (corpus ?? []) as Array<{ status: string; caption_html: string; published_at: string | null }>;
-    topicDf = stemFrequency(rows.map((r) => r.caption_html));
+    const rows = (corpus ?? []) as Array<{ status: string; caption_html: string; published_at: string | null; tags: Record<string, unknown> | null }>;
+    topicDf = stemFrequency(rows);
     topicSize = rows.length;
     for (const r of rows) {
       const live = r.status !== "published" || Date.parse(r.published_at ?? "") >= since30;
-      if (live) for (const t of topicsOf(r.caption_html, topicDf, topicSize)) takenTopics.add(t);
+      if (live) for (const t of topicsOf(r, topicDf, topicSize)) takenTopics.add(t);
     }
   }
   if (db) {
@@ -748,7 +748,7 @@ async function main() {
       }
       let captionHtml = done.html;
       const check = done.check;
-      const topics = topicsOf(captionHtml, topicDf, topicSize);
+      const topics = topicsOf({ caption_html: captionHtml, tags: row.tags as Record<string, unknown> }, topicDf, topicSize);
       const repeat = topics.find((t) => takenTopics.has(t));
       if (repeat) {
         skippedDull++;
