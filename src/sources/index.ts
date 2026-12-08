@@ -2,6 +2,7 @@ import type { AppConfig } from "../config.js";
 import type { CursorStore } from "../cursors.js";
 import type { RawItem, SourceAdapter } from "./types.js";
 import { archiveKey } from "../plan.js";
+import { SOURCE_FEEDS } from "./focus.js";
 import { loc } from "./loc.js";
 import { bundesarchiv } from "./bundesarchiv.js";
 import { commons, events, postwar, society, stars } from "./commons.js";
@@ -44,7 +45,10 @@ export function interleaveBySource<T extends { source: string; attribution?: str
   // мешаем по АРХИВУ, а не по источнику: commons - это девять архивов в
   // одной куче, и срез «на анализ» состоял из первого архива списка
   // (Бундесархив), отчего лента шла сплошными немцами
-  const bucketOf = (it: T) => archiveKey(it.attribution) || it.source;
+  // источники под рубрику (focus.ts) - своей кучей: архивы у них общие со
+  // старыми, и вес их военного выхода топил нравы и войны после 1945
+  const bucketOf = (it: T) =>
+    SOURCE_FEEDS[it.source] ? it.source : archiveKey(it.attribution) || it.source;
 
   const poolSizes = new Map<string, number>();
   for (const it of items) {

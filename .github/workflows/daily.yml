@@ -68,6 +68,11 @@ jobs:
         if: steps.guard.outputs.ok == 'true'
       # размер партии подбирается под резерв: публикуем 5 в день, а собирали
       # десяток - без тормоза резерв растёт бесконечно и жжёт квоту
+      # лишнее сверх трёх недельных норм рубрики - вон (scripts/trim-reserve.ts):
+      # иначе «полный» резерв из одной рубрики глушит сбор остальных
+      - name: Лишнее в резерве
+        if: steps.guard.outputs.ok == 'true'
+        run: npx tsx scripts/trim-reserve.ts --apply
       - name: Сколько собирать
         id: plan
         if: steps.guard.outputs.ok == 'true'

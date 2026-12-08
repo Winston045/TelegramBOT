@@ -81,3 +81,18 @@ describe("добор покрывает суточный расход", () => {
     expect(planFromCounts(3 * DAYS_OF_BUFFER - 1, 3, PREFILTER_KEEP).keep).toBe(MIN_BATCH);
   });
 });
+
+describe("голодные рубрики и лишнее в резерве (08.12)", () => {
+  it("недобор рубрик добирает партию сверх полного резерва", () => {
+    expect(planFromCounts(80, 4, 80).keep).toBe(0);
+    expect(planFromCounts(80, 4, 80, 8).keep).toBe(32);
+    expect(planFromCounts(45, 4, 50, 20).keep).toBe(50);
+  });
+  it("сверх трёх недельных норм рубрики - слабейшие уходят", async () => {
+    const { overstock } = await import("../scripts/trim-reserve.js");
+    const city = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, score: 50 + i, tags: { feed: "city" } }));
+    const cut = overstock(city, 28);
+    expect(cut).toHaveLength(11);
+    expect(cut.map((c) => c.id)).not.toContain(14);
+  });
+});

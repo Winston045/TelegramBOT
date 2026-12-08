@@ -178,6 +178,7 @@ jobs:
               npx tsx scripts/set-caption.ts --id "${i:-0}" --file ".github/captions/${i:-0}.html" ;;
             # переписать подписи знаменитостей в резерве на текущих правилах
             recaption) npx tsx scripts/caption-preview.ts celeb --apply ;;
+            trim) npx tsx scripts/trim-reserve.ts --apply ;;
             preview)
               # подписи на текущих промптах по готовым кадрам: было → стало,
               # без записи в базу; ids:445,419 - какие кадры взять

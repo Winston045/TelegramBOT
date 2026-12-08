@@ -10,6 +10,7 @@ import type { AppConfig } from "./config.js";
 import { getDb } from "./db.js";
 import { loadPublishTimes } from "./settings.js";
 import { LIMITED_NATIONS, postNation, RESERVE_TTL_DAYS } from "./plan.js";
+import { feedDeficits, type FeedTags } from "./feed.js";
 
 /**
  * На сколько дней публикаций держим готовые посты.
@@ -80,17 +81,28 @@ export function planFromCounts(
   available: number,
   slotsPerDay: number,
   prefilterKeep: number,
+  /**
+   * Недобор рубрик сетки на неделю вперёд, в постах (feedDeficits).
+   * 08.12: резерв «полон» (13 дней), но нравов и криминала 0, войн после
+   * 1945 - 1; сбор брал 15 кадров, и новое не доходило. Голодные рубрики
+   * добирают партию сверх общего запаса - у них выход ниже, отсюда запас.
+   */
+  hunger = 0,
 ): ReservePlan {
   const target = Math.max(MIN_TARGET, slotsPerDay * DAYS_OF_BUFFER);
   const deficit = target - available;
-  const keep =
+  const base =
     available >= target * RESERVE_CEILING
       ? 0
       : deficit <= 0
         ? Math.min(prefilterKeep, REFRESH_BATCH)
         : Math.min(prefilterKeep, Math.max(MIN_BATCH, deficit * OVERSHOOT));
-  return { available, target, keep };
+  const hungry = hunger >= 1 ? Math.min(prefilterKeep, Math.ceil(hunger * HUNGER_OVERSHOOT)) : 0;
+  return { available, target, keep: Math.max(base, hungry) };
 }
+
+/** Кадров на анализ на каждый недостающий пост голодной рубрики. */
+export const HUNGER_OVERSHOOT = 4;
 
 /**
  * Ключ квотного окна Gemini. Бесплатная квота сбрасывается в полночь по
@@ -117,6 +129,14 @@ export function quotaDay(now: Date): string {
  * публикатор видел два свежих кадра - и через два слота лента вставала.
  */
 export async function countAvailable(now = new Date()): Promise<number> {
+  return (await readReserve(now)).available;
+}
+
+/** Резерв: сколько выйдет и недобор рубрик на неделю. */
+export async function readReserve(
+  now = new Date(),
+  postsPerWeek = 28,
+): Promise<{ available: number; hunger: number }> {
   const db = getDb();
   const freshSince = new Date(now.getTime() - RESERVE_TTL_DAYS * 24 * 3600 * 1000).toISOString();
   // одобрение стареет вместе с резервом (approvedPriority): старые
@@ -124,12 +144,14 @@ export async function countAvailable(now = new Date()): Promise<number> {
   // собирал свежего, и лента жила остатками сентябрьской очереди
   const { data, error } = await db
     .from("candidates")
-    .select("id, attribution, source, caption_html")
+    .select("id, attribution, source, caption_html, tags")
     .in("status", ["new", "shown", "approved"])
     .not("caption_html", "is", null)
     .gte("created_at", freshSince);
   if (error) throw new Error(`чтение резерва: ${error.message}`);
-  return usableCount(data ?? []);
+  const rows = data ?? [];
+  const hunger = feedDeficits(rows as Array<{ tags?: FeedTags }>, postsPerWeek).reduce((s, d) => s + d.deficit, 0);
+  return { available: usableCount(rows), hunger: Math.round(hunger * 10) / 10 };
 }
 
 /**
@@ -148,9 +170,9 @@ export function usableCount(
 }
 
 export async function planReserve(cfg: AppConfig, cap?: number): Promise<ReservePlan> {
-  const [available, times] = await Promise.all([
-    countAvailable(),
-    loadPublishTimes(cfg.publish.times),
-  ]);
-  return planFromCounts(available, times.length, cap ?? cfg.collect.prefilter_keep);
+  const times = await loadPublishTimes(cfg.publish.times);
+  const { available, hunger } = await readReserve(new Date(), times.length * 7);
+  const plan = planFromCounts(available, times.length, cap ?? cfg.collect.prefilter_keep, hunger);
+  if (hunger >= 1) console.log(`недобор рубрик на неделю: ${hunger} пост.`);
+  return plan;
 }
