@@ -1,0 +1,27 @@
+# Проба 11 (08.12): ещё источники под эталон редакции - поздний СССР и
+# девяностые, Ближний Восток, Восточная Европа, американская социалка.
+commons:
+  # РИА Новости по дереву (проба 10 без дерева дала пусто)
+  - { category: "Images from RIA Novosti", lang: "en", deep: true,
+      terms: ["Afghanistan", "Chernobyl", "Karabakh", "militia", "August 1991", "Spitak", "Transnistria", "queue", "Moscow 1993"] }
+  # Израиль: коллекция Дана Хадани (Нацбиблиотека Израиля, CC BY 4.0) и пресс-служба правительства
+  - { category: "Dan Hadani collection", lang: "en", deep: true, terms: ["1967", "1973", "1982", "Lebanon", "Golan", "Sinai"] }
+  - { category: "Images from the Government Press Office (Israel)", lang: "en", deep: true, terms: ["1967", "1973", "1956", "1948"] }
+  # Прага 1968 и военное положение в Польше
+  - { category: "Warsaw Pact invasion of Czechoslovakia", lang: "en", deep: true }
+  - { category: "Images from Narodowe Archiwum Cyfrowe", lang: "pl", deep: true, terms: ["milicja", "1981", "strajk", "getto", "powstanie warszawskie"] }
+  # морская пехота США: Вьетнам, Корея
+  - { category: "Photographs by the United States Marine Corps", lang: "en", deep: true, terms: ["Vietnam", "Korea", "Hue", "Okinawa"] }
+  # Финляндия: Музейное ведомство (CC BY 4.0) - войны и быт
+  - { category: "Images from the Finnish Heritage Agency", lang: "fi", deep: true, terms: ["1918", "1939", "1944", "sotavangit"] }
+  # американская социалка: депрессия, гангстеры, забастовки
+  - { category: "Images from the Library of Congress", lang: "en", deep: true,
+      terms: ["bread line", "Hooverville", "dust bowl", "speakeasy", "gangster", "strike riot", "suffragette", "Triangle fire", "lynching", "orphan train"] }
+  - { category: "Great Depression in the United States", lang: "en", deep: true }
+  # Бундесархив: послевоенное и тёмное
+  - { category: "Images from the German Federal Archive", lang: "de", terms: ["Trümmerfrauen", "Flüchtlinge 1945", "Volkssturm", "Kriegsgefangene", "Hunger 1947", "Entnazifizierung"] }
+  # Fortepan: Венгрия 1956
+  - { category: "Images from Fortepan", lang: "hu", deep: true, terms: ["1956", "forradalom"] }
+  # Anefo: шире мировой хроники
+  - { category: "Images from Nationaal Archief", lang: "nl", deep: true,
+      terms: ["Praag 1968", "Berlijnse muur", "Cuba", "Zesdaagse oorlog", "Jom Kippoer", "Libanon", "Noord-Ierland", "Molukkers", "kaping", "gevangenis"] }
