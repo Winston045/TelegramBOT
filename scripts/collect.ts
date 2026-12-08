@@ -22,6 +22,7 @@ import { minWidthFor, prefilter } from "../src/prefilter.js";
 import sharp from "sharp";
 import { byPromise, isHome, promise } from "../src/promise.js";
 import { buildAnalysisQueue, seriesKey } from "../src/queue.js";
+import { stemFrequency, topicsOf } from "../src/topics.js";
 import { WIKIMEDIA_UA } from "../src/wiki.js";
 import { loadArchiveWeights, YIELD_DAYS } from "../src/yield.js";
 import { loadPublishTimes } from "../src/settings.js";
@@ -346,6 +347,29 @@ async function main() {
   // фотосерии (queue.ts: seriesKey), которые уже лежат в резерве или
   // вышли за месяц: второй кадр того же репортажа не берём
   const knownSeries = new Set<string>();
+  // темы (src/topics.ts): редкие имена в постах резерва и вышедших за
+  // месяц - второй пост о той же Биафре в резерв не идёт
+  let topicDf = new Map<string, number>();
+  let topicSize = 0;
+  const takenTopics = new Set<string>();
+  if (db) {
+    const since120 = new Date(Date.now() - 120 * 86_400_000).toISOString();
+    const since30 = Date.now() - 30 * 86_400_000;
+    const { data: corpus } = await db
+      .from("candidates")
+      .select("status, caption_html, published_at")
+      .in("status", ["new", "shown", "approved", "published"])
+      .not("caption_html", "is", null)
+      .gte("created_at", since120)
+      .limit(2000);
+    const rows = (corpus ?? []) as Array<{ status: string; caption_html: string; published_at: string | null }>;
+    topicDf = stemFrequency(rows.map((r) => r.caption_html));
+    topicSize = rows.length;
+    for (const r of rows) {
+      const live = r.status !== "published" || Date.parse(r.published_at ?? "") >= since30;
+      if (live) for (const t of topicsOf(r.caption_html, topicDf, topicSize)) takenTopics.add(t);
+    }
+  }
   if (db) {
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const { data: recentRows } = await db
@@ -724,6 +748,14 @@ async function main() {
       }
       let captionHtml = done.html;
       const check = done.check;
+      const topics = topicsOf(captionHtml, topicDf, topicSize);
+      const repeat = topics.find((t) => takenTopics.has(t));
+      if (repeat) {
+        skippedDull++;
+        console.log(`  повтор темы «${repeat}»: [${item.source}] ${item.sourceId}`);
+        await rememberRejected(item, a, "topic", model);
+        continue;
+      }
       // сверка готового поста с источником и снимком (29.11, пост 7292):
       // неподтверждённое вычёркивается, пост с неподтверждённой сутью в
       // резерв не идёт. Нет времени или модели - кадр ляжет несверенным,
@@ -763,6 +795,7 @@ async function main() {
 
       if (check.ok) {
         written++;
+        for (const t of topics) takenTopics.add(t);
       } else {
         failed++;
         console.warn(`  брак подписи: [${item.source}] ${item.sourceId} — ${check.reason}`);

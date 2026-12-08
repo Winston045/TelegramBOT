@@ -15,6 +15,7 @@ import { FEED_RUBRICS, feedOf, weeklyTargets, type FeedTags } from "../src/feed.
 import { RESERVE_TTL_DAYS } from "../src/plan.js";
 import { loadPublishTimes } from "../src/settings.js";
 import { seriesKey } from "../src/queue.js";
+import { stemFrequency, topicRepeats } from "../src/topics.js";
 
 /** Сколько недельных норм рубрики держать в резерве. */
 export const STOCK_WEEKS = 3;
@@ -74,10 +75,30 @@ async function main() {
     .gte("created_at", freshSince);
   if (error) throw new Error(error.message);
   const all = (data ?? []) as Array<{ id: number; status: string; score: number | null; tags: FeedTags & Record<string, unknown>; caption_html: string; raw_title: string | null }>;
-  const repeats = seriesRepeats(all);
+  // темы (src/topics.ts): корпус - посты за 120 дней, занятые темы -
+  // вышедшие за месяц и лучшие посты резерва
+  const { data: corpusRows } = await db
+    .from("candidates")
+    .select("status, caption_html, published_at")
+    .in("status", ["new", "shown", "approved", "published"])
+    .not("caption_html", "is", null)
+    .gte("created_at", new Date(Date.now() - 120 * 86_400_000).toISOString())
+    .limit(2000);
+  const corpus = (corpusRows ?? []) as Array<{ status: string; caption_html: string; published_at: string | null }>;
+  const df = stemFrequency(corpus.map((r) => r.caption_html));
+  const since30 = Date.now() - 30 * 86_400_000;
+  const recent = corpus
+    .filter((r) => r.status === "published" && Date.parse(r.published_at ?? "") >= since30)
+    .map((r) => r.caption_html);
+  const series = seriesRepeats(all);
+  const seriesIds = new Set(series.map((r) => r.id));
+  const topical = topicRepeats(all.filter((r) => !seriesIds.has(r.id)), recent, df, corpus.length);
+  const repeats = [...series, ...topical];
   const gone = new Set(repeats.map((r) => r.id));
   const rows = all.filter((r) => !gone.has(r.id));
-  const cut = [...repeats.map((r) => ({ ...r, why: "серия" })), ...overstock(rows, times.length * 7).map((r) => ({ ...r, why: "лишнее" }))];
+  const cut = [
+    ...series.map((r) => ({ ...r, why: "серия" })),
+    ...topical.map((r) => ({ ...r, why: `тема «${r.topic}»` })), ...overstock(rows, times.length * 7).map((r) => ({ ...r, why: "лишнее" }))];
   const label = (k: string) => FEED_RUBRICS.find((r) => r.key === k)?.label ?? k;
   console.log(`резерв: ${all.length}, снять: ${cut.length} (повторы серий ${repeats.length})${apply ? "" : " (пробный прогон)"}`);
   for (const r of cut) {
@@ -86,7 +107,7 @@ async function main() {
     if (apply) {
       const { error: e } = await db
         .from("candidates")
-        .update({ status: "rejected", tags: { ...(r.tags ?? {}), gate: r.why === "серия" ? "series" : "overstock" } })
+        .update({ status: "rejected", tags: { ...(r.tags ?? {}), gate: r.why === "серия" ? "series" : r.why.startsWith("тема") ? "topic" : "overstock" } })
         .eq("id", r.id);
       if (e) console.log(`    запись не удалась: ${e.message}`);
     }
