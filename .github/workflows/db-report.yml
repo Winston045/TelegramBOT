@@ -179,6 +179,9 @@ jobs:
             # переписать подписи знаменитостей в резерве на текущих правилах
             recaption) npx tsx scripts/caption-preview.ts celeb --apply ;;
             trim) npx tsx scripts/trim-reserve.ts --apply ;;
+            unreject)
+              ids=$(grep -oP 'ids:\K[0-9,]+' .github/report.trigger || true)
+              npx tsx scripts/unreject.ts --ids "$ids" ;;
             preview)
               # подписи на текущих промптах по готовым кадрам: было → стало,
               # без записи в базу; ids:445,419 - какие кадры взять
