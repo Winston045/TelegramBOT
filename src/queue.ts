@@ -68,6 +68,21 @@ function titleKey(title?: string): string {
     .trim();
 }
 
+/**
+ * Ключ фотосерии: первые пять слов названия без чисел. Репортаж Anefo -
+ * это десятки кадров «Aankomst van 5 kinderen uit Biafra op Schiphol...»,
+ * «Aankomst Rolling Stones op Schiphol...» с разными хвостами: точный
+ * дубль названия их не ловит, и в резерв 07-08.12 легли четыре почти
+ * одинаковых «Роллинг Стоунз» и пять детей Биафры. Из серии - один кадр.
+ * Короткие названия (меньше трёх слов) в серию не сводим.
+ */
+export function seriesKey(title?: string): string {
+  const words = titleKey(title)
+    .split(" ")
+    .filter((w) => w && !/^\d+$/.test(w));
+  return words.length >= 3 ? words.slice(0, 5).join(" ") : "";
+}
+
 function isWw2(item: RawItem): boolean {
   return item.year !== undefined && item.year >= WW2_FROM && item.year <= WW2_TO;
 }
@@ -80,6 +95,8 @@ function isWw2(item: RawItem): boolean {
 export function buildAnalysisQueue<T extends RawItem & { source: string }>(
   items: T[],
   limit: number,
+  /** серии, уже лежащие в резерве или вышедшие недавно (seriesKey) */
+  knownSeries: Set<string> = new Set(),
 ): { queue: T[]; cuts: QueueCuts } {
   const cuts: QueueCuts = { duplicates: 0, archiveCapped: 0, ww2Capped: 0, rubricCapped: 0, nationCapped: 0 };
   const nationCap = Math.max(2, Math.floor(limit * MAX_NATION_SHARE));
@@ -96,6 +113,7 @@ export function buildAnalysisQueue<T extends RawItem & { source: string }>(
   let rubrics = 0;
 
   const seenTitles = new Set<string>();
+  const seenSeries = new Set(knownSeries);
   const byArchive = new Map<string, number>();
   let ww2 = 0;
   const queue: T[] = [];
@@ -110,6 +128,14 @@ export function buildAnalysisQueue<T extends RawItem & { source: string }>(
         continue;
       }
       seenTitles.add(t);
+    }
+    const series = seriesKey(item.title);
+    if (series) {
+      if (seenSeries.has(series)) {
+        cuts.duplicates++;
+        continue;
+      }
+      seenSeries.add(series);
     }
     const archive = archiveKey(item.attribution) || item.source;
     if ((byArchive.get(archive) ?? 0) >= archiveCap) {

@@ -14,6 +14,7 @@ import { getDb } from "../src/db.js";
 import { FEED_RUBRICS, feedOf, weeklyTargets, type FeedTags } from "../src/feed.js";
 import { RESERVE_TTL_DAYS } from "../src/plan.js";
 import { loadPublishTimes } from "../src/settings.js";
+import { seriesKey } from "../src/queue.js";
 
 /** Сколько недельных норм рубрики держать в резерве. */
 export const STOCK_WEEKS = 3;
@@ -40,6 +41,24 @@ export function overstock<T extends { id: number; score?: number | null; tags?: 
   return out;
 }
 
+/**
+ * Повторы фотосерии (queue.ts: seriesKey) - лучший кадр серии остаётся,
+ * прочие уходят: 08.12 в резерве лежали четыре «Роллинг Стоунз» и пять
+ * детей Биафры из одних репортажей.
+ */
+export function seriesRepeats<T extends { id: number; score?: number | null; raw_title?: string | null }>(rows: T[]): T[] {
+  const best = new Map<string, T>();
+  const out: T[] = [];
+  const ranked = [...rows].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.id - a.id);
+  for (const r of ranked) {
+    const k = seriesKey(r.raw_title ?? undefined);
+    if (!k) continue;
+    if (best.has(k)) out.push(r);
+    else best.set(k, r);
+  }
+  return out;
+}
+
 async function main() {
   const apply = process.argv.includes("--apply");
   const cfg = loadConfig();
@@ -48,23 +67,26 @@ async function main() {
   const freshSince = new Date(Date.now() - RESERVE_TTL_DAYS * 86_400_000).toISOString();
   const { data, error } = await db
     .from("candidates")
-    .select("id, status, score, tags, caption_html, scheduled_at")
+    .select("id, status, score, tags, caption_html, scheduled_at, raw_title")
     .in("status", ["new", "shown"])
     .not("caption_html", "is", null)
     .is("scheduled_at", null)
     .gte("created_at", freshSince);
   if (error) throw new Error(error.message);
-  const rows = (data ?? []) as Array<{ id: number; status: string; score: number | null; tags: FeedTags & Record<string, unknown>; caption_html: string }>;
-  const cut = overstock(rows, times.length * 7);
+  const all = (data ?? []) as Array<{ id: number; status: string; score: number | null; tags: FeedTags & Record<string, unknown>; caption_html: string; raw_title: string | null }>;
+  const repeats = seriesRepeats(all);
+  const gone = new Set(repeats.map((r) => r.id));
+  const rows = all.filter((r) => !gone.has(r.id));
+  const cut = [...repeats.map((r) => ({ ...r, why: "серия" })), ...overstock(rows, times.length * 7).map((r) => ({ ...r, why: "лишнее" }))];
   const label = (k: string) => FEED_RUBRICS.find((r) => r.key === k)?.label ?? k;
-  console.log(`резерв: ${rows.length}, лишних: ${cut.length}${apply ? "" : " (пробный прогон)"}`);
+  console.log(`резерв: ${all.length}, снять: ${cut.length} (повторы серий ${repeats.length})${apply ? "" : " (пробный прогон)"}`);
   for (const r of cut) {
     const title = r.caption_html.replace(/<[^>]+>/g, "").split("\n")[0]!.slice(0, 70);
-    console.log(`  #${r.id} [${label(feedOf(r))}, ${r.score}] ${title}`);
+    console.log(`  #${r.id} [${r.why}: ${label(feedOf(r))}, ${r.score}] ${title}`);
     if (apply) {
       const { error: e } = await db
         .from("candidates")
-        .update({ status: "rejected", tags: { ...(r.tags ?? {}), gate: "overstock" } })
+        .update({ status: "rejected", tags: { ...(r.tags ?? {}), gate: r.why === "серия" ? "series" : "overstock" } })
         .eq("id", r.id);
       if (e) console.log(`    запись не удалась: ${e.message}`);
     }

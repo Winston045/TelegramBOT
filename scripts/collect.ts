@@ -21,7 +21,7 @@ import { reportHealth } from "../src/health.js";
 import { minWidthFor, prefilter } from "../src/prefilter.js";
 import sharp from "sharp";
 import { byPromise, isHome, promise } from "../src/promise.js";
-import { buildAnalysisQueue } from "../src/queue.js";
+import { buildAnalysisQueue, seriesKey } from "../src/queue.js";
 import { WIKIMEDIA_UA } from "../src/wiki.js";
 import { loadArchiveWeights, YIELD_DAYS } from "../src/yield.js";
 import { loadPublishTimes } from "../src/settings.js";
@@ -343,6 +343,21 @@ async function main() {
       )
     : new Set<string>();
   const unseen = kept.filter((i) => !existingKeys.has(`${i.source}:${i.sourceId}`));
+  // фотосерии (queue.ts: seriesKey), которые уже лежат в резерве или
+  // вышли за месяц: второй кадр того же репортажа не берём
+  const knownSeries = new Set<string>();
+  if (db) {
+    const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const { data: recentRows } = await db
+      .from("candidates")
+      .select("raw_title")
+      .in("status", ["new", "shown", "approved", "published"])
+      .gte("created_at", since);
+    for (const r of recentRows ?? []) {
+      const k = seriesKey((r as { raw_title?: string | null }).raw_title ?? undefined);
+      if (k) knownSeries.add(k);
+    }
+  }
   if (unseen.length < kept.length) {
     console.log(`уже разобраны раньше: ${kept.length - unseen.length}`);
   }
@@ -359,7 +374,7 @@ async function main() {
       .join(", ");
     console.log(`вес архивов по выходу за ${YIELD_DAYS} дн.: ${shown}`);
   }
-  const { queue: survivors, cuts } = buildAnalysisQueue(interleaveBySource(ranked, weights), keepLimit);
+  const { queue: survivors, cuts } = buildAnalysisQueue(interleaveBySource(ranked, weights), keepLimit, knownSeries);
   // запас за очередью - тем же порядком из оставшихся: заменит кадр,
   // выпавший на скачивании или дедупе
   const queued = new Set(survivors);
@@ -369,6 +384,7 @@ async function main() {
       weights,
     ),
     DEDUP_SPARE,
+    new Set([...knownSeries, ...survivors.map((it) => seriesKey(it.title)).filter(Boolean)]),
   );
   const avg = survivors.length
     ? survivors.reduce((s, it) => s + promise(it), 0) / survivors.length

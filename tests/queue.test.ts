@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAnalysisQueue } from "../src/queue.js";
+import { buildAnalysisQueue, seriesKey } from "../src/queue.js";
 
 type Item = {
   source: string;
@@ -107,5 +107,21 @@ describe("buildAnalysisQueue", () => {
     ];
     const { queue } = buildAnalysisQueue(items, 3);
     expect(queue.map((i) => i.title)).toEqual(["первый", "второй", "третий"]);
+  });
+});
+
+describe("фотосерии (08.12)", () => {
+  const it2 = (id: string, title: string) => ({ source: "postwar", sourceId: id, title, imageUrl: "x", attribution: "Anefo, X / CC0" }) as never;
+  it("из одного репортажа - один кадр, и не тот, что уже в резерве", () => {
+    const items = [
+      it2("1", "Aankomst van 5 kinderen uit Biafra op Schiphol twee kinderen in de ambulance, Bestanddeelnr 922-1"),
+      it2("2", "Aankomst van 5 kinderen uit Biafra op Schiphol een stewardes draagt een kind, Bestanddeelnr 922-2"),
+      it2("3", "Aankomst Rolling Stones op Schiphol Mick Jagger, Bestanddeelnr 1"),
+      it2("4", "Bundesarchiv Bild 183-L22981, Polen, Ghetto Krakau"),
+    ];
+    expect(buildAnalysisQueue(items, 10).queue).toHaveLength(3);
+    const known = new Set([seriesKey("Aankomst Rolling Stones op Schiphol, persconferentie")]);
+    expect(buildAnalysisQueue(items, 10, known).queue).toHaveLength(2);
+    expect(seriesKey("Tank")).toBe("");
   });
 });
