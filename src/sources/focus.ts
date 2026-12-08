@@ -10,7 +10,13 @@ export const SOURCE_FEEDS: Record<string, string[]> = {
   stars: ["celebrity"],
   society: ["society", "crime"],
   postwar: ["coldwar"],
+  // весь мир - не под рубрику, а под страны: своя куча с постоянной
+  // прибавкой (WORLD_FACTOR), иначе общий вес Library of Congress топил
+  world: [],
 };
+
+/** Вес кучи «весь мир» в очереди анализа. */
+export const WORLD_FACTOR = 2;
 
 /**
  * Вес источника по недобору его рубрик (в постах на неделю вперёд):

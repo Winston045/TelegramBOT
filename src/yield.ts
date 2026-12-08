@@ -16,7 +16,7 @@
  */
 import { getDb, selectAll } from "./db.js";
 import { RESERVE_TTL_DAYS, archiveKey, postNation } from "./plan.js";
-import { SOURCE_FEEDS, focusFactor } from "./sources/focus.js";
+import { SOURCE_FEEDS, WORLD_FACTOR, focusFactor } from "./sources/focus.js";
 import { NATION_WEEK_CAP, feedDeficits, feedOf, isEditorReject, type FeedTags } from "./feed.js";
 
 /** За сколько дней считаем выход. */
@@ -193,7 +193,7 @@ export async function loadArchiveWeights(
       const focus: string[] = [];
       for (const [source, feeds] of Object.entries(SOURCE_FEEDS)) {
         const need = feeds.reduce((s, f) => s + (deficits!.get(f) ?? 0), 0);
-        const f = focusFactor(need);
+        const f = feeds.length ? focusFactor(need) : WORLD_FACTOR;
         weights.set(source, f);
         focus.push(`${source} ×${f}`);
       }

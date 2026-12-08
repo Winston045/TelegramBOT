@@ -5,7 +5,7 @@ import { archiveKey } from "../plan.js";
 import { SOURCE_FEEDS } from "./focus.js";
 import { loc } from "./loc.js";
 import { bundesarchiv } from "./bundesarchiv.js";
-import { commons, events, postwar, society, stars } from "./commons.js";
+import { commons, events, postwar, society, stars, world } from "./commons.js";
 import { pastvu } from "./pastvu.js";
 import { nara } from "./nara.js";
 import { europeana } from "./europeana.js";
@@ -18,6 +18,7 @@ export const ADAPTERS: Record<string, SourceAdapter> = {
   stars, // 2.0: мировые знаменитости - commons-механика, свой пул и вес
   society, // 2.0: нравы и криминал (детский труд, сегрегация, сухой закон)
   postwar, // 2.0: войны 1946-1999 (Залив, Гренада, Бейрут, Конго, Венгрия)
+  world, // 2.0: весь мир - страны, которых в ленте не было
   pastvu,
   nara,
   europeana,

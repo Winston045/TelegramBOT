@@ -264,6 +264,8 @@ export const stars = commonsAdapter("stars");
 export const society = commonsAdapter("society");
 /** 2.0 (07.12): войны второй половины века - commons-механика. */
 export const postwar = commonsAdapter("postwar");
+/** 2.0 (08.12): весь мир - Азия, Африка, Латинская Америка, Испания. */
+export const world = commonsAdapter("world");
 
 // служебные категории Викисклада, из которых темы не выйдет
 const SERVICE_CATEGORY =

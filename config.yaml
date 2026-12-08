@@ -357,6 +357,64 @@ sources:
         lang: "de"
         terms: ["17. Juni 1953", "Ungarn 1956", "Mauerbau", "Grenze Flucht", "Volkspolizei"]
 
+  # Проба 12 (08.12, scripts/probe-world.yaml). Редакция: «добавь разные
+  # страны - везде происходили интересные события». Лучше всего работает
+  # Библиотека Конгресса по формуле «страна + год» (Япония 1904, Мексика
+  # 1914, Эфиопия 1935, Турция 1915) и Мексиканская революция. Категории
+  # событий по дереву («Spanish Civil War», «Second Boer War») тянут
+  # Валенсию 2007-го и Ван Гога - их берём без дерева, только файлы
+  # самой категории. Швеция (Riksantikvarieämbetet - церкви), Норвегия и
+  # Дания на Commons пусты
+  world:
+    enabled: true
+    weight: 18
+    archives:
+      - category: "Images from the Library of Congress"
+        attribution: "Library of Congress"
+        lang: "en"
+        deep: true
+        terms: ["Japan 1904", "Korea 1904", "Mexico 1914", "Ethiopia 1935", "Turkey 1915", "Spain 1936",
+                "Madrid 1937", "China 1937", "Shanghai 1932", "Manchuria 1931", "Russia 1917", "Petrograd 1917",
+                "Philippines 1899", "Cuba 1898", "Balkan war 1912", "Serbia 1915", "Ireland 1916",
+                "Palestine 1936", "Boer war", "India 1930", "Persia 1911", "Morocco 1925", "Greece 1922"]
+      - category: "Mexican Revolution"
+        attribution: "Commons: Mexican Revolution"
+        lang: "en"
+        deep: true
+        terms: [""]
+      - category: "Cuban Revolution"
+        attribution: "Commons: Cuban Revolution"
+        lang: "en"
+        deep: true
+        terms: ["1957", "1958", "1959"]
+      # колонии: Индонезия, Ачех, Малайя, Суринам (Tropenmuseum и KITLV, 2-5 тыс. px)
+      - category: "Images from the Tropenmuseum"
+        attribution: "Tropenmuseum"
+        lang: "nl"
+        deep: true
+        terms: ["Atjeh", "1946", "1947", "1948", "1930"]
+      # Франция 1920-30-х (агентство Meurisse, BnF, общественное достояние)
+      - category: "Photographs by Agence Meurisse"
+        attribution: "Agence Meurisse"
+        lang: "fr"
+        deep: true
+        terms: [""]
+      - category: "Winter War"
+        attribution: "Commons: Winter War"
+        lang: "en"
+        deep: true
+        terms: ["1939", "1940"]
+      # события - только файлы самой категории, без дерева
+      - { category: "Spanish Civil War", attribution: "Commons: Spanish Civil War", lang: "en", terms: [""] }
+      - { category: "Second Boer War", attribution: "Commons: Second Boer War", lang: "en", terms: [""] }
+      - { category: "Boxer Rebellion", attribution: "Commons: Boxer Rebellion", lang: "en", terms: [""] }
+      - { category: "Russo-Japanese War", attribution: "Commons: Russo-Japanese War", lang: "en", terms: [""] }
+      - { category: "Chinese Civil War", attribution: "Commons: Chinese Civil War", lang: "en", terms: [""] }
+      - { category: "First Indochina War", attribution: "Commons: First Indochina War", lang: "en", terms: [""] }
+      - { category: "Greek Civil War", attribution: "Commons: Greek Civil War", lang: "en", terms: [""] }
+      - { category: "Partition of India", attribution: "Commons: Partition of India", lang: "en", terms: [""] }
+      - { category: "Algerian War", attribution: "Commons: Algerian War", lang: "en", terms: [""] }
+
   events:
     # выключено 22.11: Гинденбург, Аполлон и прочие мирные события редакция
     # удаляла - по её удалениям за 30 дней невоенное уходит в 63% случаев
