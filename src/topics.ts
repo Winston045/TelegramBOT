@@ -61,11 +61,16 @@ export function properStems(html: string | null | undefined): string[] {
  */
 export function topicKeys(r: Row): string[] {
   const keys: string[] = [];
-  for (const f of ["subject_wiki", "event_wiki"]) {
-    const v = r.tags?.[f];
-    if (typeof v === "string" && v.trim() && v.trim() !== "-") keys.push(`w:${v.trim().toLowerCase()}`);
-  }
   const feed = typeof r.tags?.feed === "string" ? r.tags.feed : "";
+  const wiki = (f: string) => {
+    const v = r.tags?.[f];
+    return typeof v === "string" && v.trim() && v.trim() !== "-" ? v.trim().toLowerCase() : "";
+  };
+  // предмет - везде: второй F-15 или вторые «Роллинг Стоунз» - повтор;
+  // событие - в своей рубрике: сбитый над Сталинградом разведчик и
+  // сталинградские руины - разные посты, а пять детей Биафры - нет
+  if (wiki("subject_wiki")) keys.push(`w:${wiki("subject_wiki")}`);
+  if (wiki("event_wiki")) keys.push(`w:${feed}:${wiki("event_wiki")}`);
   for (const n of properStems(r.caption_html)) keys.push(`n:${feed}:${n}`);
   return keys;
 }
