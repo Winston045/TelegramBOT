@@ -186,6 +186,9 @@ jobs:
             unreject)
               ids=$(grep -oP 'ids:\K[0-9,]+' .github/report.trigger || true)
               npx tsx scripts/unreject.ts --ids "$ids" ;;
+            drop)
+              ids=$(grep -oP 'ids:\K[0-9,]+' .github/report.trigger || true)
+              npx tsx scripts/unreject.ts --drop --ids "$ids" ;;
             preview)
               # подписи на текущих промптах по готовым кадрам: было → стало,
               # без записи в базу; ids:445,419 - какие кадры взять
