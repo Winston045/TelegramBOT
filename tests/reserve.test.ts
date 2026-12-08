@@ -85,7 +85,9 @@ describe("добор покрывает суточный расход", () => {
 describe("голодные рубрики и лишнее в резерве (08.12)", () => {
   it("недобор рубрик добирает партию сверх полного резерва", () => {
     expect(planFromCounts(80, 4, 80).keep).toBe(0);
-    expect(planFromCounts(80, 4, 80, 8).keep).toBe(32);
+    expect(planFromCounts(60, 4, 80, 8).keep).toBe(32);
+    // выше потолка - только освежающей партией, а не полной
+    expect(planFromCounts(80, 4, 80, 8).keep).toBe(REFRESH_BATCH);
     expect(planFromCounts(45, 4, 50, 20).keep).toBe(50);
   });
   it("сверх трёх недельных норм рубрики - слабейшие уходят", async () => {

@@ -123,5 +123,9 @@ describe("фотосерии (08.12)", () => {
     const known = new Set([seriesKey("Aankomst Rolling Stones op Schiphol, persconferentie")]);
     expect(buildAnalysisQueue(items, 10, known).queue).toHaveLength(2);
     expect(seriesKey("Tank")).toBe("");
+    // номер кадра - различие: разные снимки Бундесархива не серия
+    expect(seriesKey("Bundesarchiv Bild 183-1987-0313-500, Berlin, Demonstration")).not.toBe(
+      seriesKey("Bundesarchiv Bild 183-1989-1104-001, Berlin, Demonstration"),
+    );
   });
 });

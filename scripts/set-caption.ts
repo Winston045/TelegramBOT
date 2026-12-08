@@ -11,10 +11,15 @@ import { env } from "../src/env.js";
 import { getTelegram } from "../src/telegram.js";
 
 async function main() {
-  const id = Number(process.argv[process.argv.indexOf("--id") + 1]);
-  const file = process.argv[process.argv.indexOf("--file") + 1];
+  const arg = (name: string) => {
+    const i = process.argv.indexOf(name);
+    return i >= 0 ? process.argv[i + 1] : undefined;
+  };
+  const id = Number(arg("--id"));
+  const file = arg("--file");
   if (!Number.isFinite(id) || id <= 0 || !file) throw new Error("нужны --id и --file");
   const html = readFileSync(file, "utf8").trim();
+  if (!html || !/[а-яё]/i.test(html)) throw new Error(`${file}: пустой или не текст подписи`);
   const db = getDb();
   const { data, error } = await db
     .from("candidates")

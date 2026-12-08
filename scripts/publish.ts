@@ -282,25 +282,30 @@ async function main() {
         );
       }
       let gridFallback = false;
-      const [gridPick] =
-        feedMode === "off"
-          ? []
-          : planGrid(
-              pool,
-              recent.feedPosts,
-              1,
-              {
-                now,
-                nationOf: (c) => postNation(c),
-                eventsOf: (c) => [...eventKeys(c), ...topics.of(c)],
-                homeNation: HOME_NATION,
-                postsPerWeek: times.length * 7,
-                onFallback: () => (gridFallback = true),
-                tasteOf: (c) => tastePenalty(taste, tasteKeys(c, archiveKey(c.attribution) || (c.source ?? ""))),
-                archiveOf: (c) => archiveKey(c.attribution) || (c.source ?? ""),
-              },
-              gridReasons,
-            );
+      const gridWith = (withTopics: boolean) =>
+        planGrid(
+          pool,
+          recent.feedPosts,
+          1,
+          {
+            now,
+            nationOf: (c) => postNation(c),
+            eventsOf: (c) => (withTopics ? [...eventKeys(c), ...topics.of(c)] : eventKeys(c)),
+            homeNation: HOME_NATION,
+            postsPerWeek: times.length * 7,
+            onFallback: () => (gridFallback = true),
+            tasteOf: (c) => tastePenalty(taste, tasteKeys(c, archiveKey(c.attribution) || (c.source ?? ""))),
+            archiveOf: (c) => archiveKey(c.attribution) || (c.source ?? ""),
+          },
+          gridReasons,
+        );
+      // темы - жёсткое правило, но пустой слот хуже повтора темы: если
+      // под темы не подошёл никто, выбираем без них (события остаются)
+      let [gridPick] = feedMode === "off" ? [] : gridWith(true);
+      if (!gridPick && feedMode !== "off" && pool.length) {
+        [gridPick] = gridWith(false);
+        if (gridPick) console.log("сетка: под правило тем не подошёл никто - тема повторится раньше двух недель");
+      }
       const [oldPick] = feedMode === "on" ? [] : planAuto(pool, recent, 1, () => (fallback = true));
       const pick = feedMode === "on" ? gridPick : oldPick;
       if (feedMode !== "off") {

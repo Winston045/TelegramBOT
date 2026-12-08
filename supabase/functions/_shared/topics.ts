@@ -37,14 +37,27 @@ export function properStems(html: string | null | undefined): string[] {
   for (const sentence of body(html).split(/(?<=[.!?…])\s+|\n+/)) {
     const words = sentence.trim().split(/\s+/);
     let run: string[] = [];
+    let fromStart = false;
     const flush = () => {
+      // «Трубач Луи Армстронг» - первое слово предложения в длинной цепочке
+      // скорее роль, чем имя: остаётся «луи армст»
+      if (fromStart && run.length >= 3) run = run.slice(1);
       if (run.length) out.add(run.join(" "));
       run = [];
+      fromStart = false;
     };
+    const capital = (raw: string | undefined) =>
+      raw?.replace(/^[«"(]+/, "").match(/^[A-ZА-ЯЁ][a-zа-яё]{2,}/u)?.[0];
     words.forEach((raw, i) => {
-      const w = raw.replace(/^[«"(]+/, "").match(/^[A-ZА-ЯЁ][a-zа-яё]{2,}/u)?.[0];
-      const name = w && (i > 0 || raw.startsWith("«"));
-      if (name) run.push(stem(w));
+      const w = capital(raw);
+      // первое слово предложения - имя, если в кавычках или если за ним
+      // ещё одно имя: «Нил Армстронг идёт...», а не «Стюардесса несёт...»
+      const opensName = i === 0 && !/[,;:»")]$/.test(raw) && Boolean(capital(words[1]));
+      const name = w && (i > 0 || raw.startsWith("«") || opensName);
+      if (name) {
+        if (i === 0 && !raw.startsWith("«")) fromStart = true;
+        run.push(stem(w));
+      }
       else flush();
       if (/[,;:»")]$/.test(raw)) flush();
     });

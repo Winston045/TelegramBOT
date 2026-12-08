@@ -66,24 +66,23 @@ async function main() {
   const ordered = [...fresh].sort(
     (a, b) => rank(b as PlanCandidate) - rank(a as PlanCandidate),
   );
+  // тема - не дважды за партию (src/topics.ts): 08.12 в чат пришли пять
+  // карточек детей Биафры подряд. Отсеиваем до балансира - партия
+  // добирается из остальных кандидатов
+  const topicIndex = await loadTopicIndex(db).catch(() => NO_TOPICS);
+  const batchTopics = new Set<string>();
+  const distinct = ordered.filter((c) => {
+    const t = topicIndex.of(c);
+    if (t.some((k) => batchTopics.has(k))) return false;
+    for (const k of t) batchTopics.add(k);
+    return true;
+  });
   const picked = pickBalanced(
-    ordered,
+    distinct,
     await recentSubjectCounts(),
     limitArg() ?? cfg.collect.daily_candidates,
     cfg.balance.max_same_tag_per_week,
   );
-  // тема - не дважды за партию (src/topics.ts): 08.12 в чат пришли пять
-  // карточек детей Биафры подряд
-  const topicIndex = await loadTopicIndex(db).catch(() => NO_TOPICS);
-  const batchTopics = new Set<string>();
-  for (let i = 0; i < picked.length; i++) {
-    const t = topicIndex.of(picked[i]!);
-    if (t.some((k) => batchTopics.has(k))) {
-      picked.splice(i--, 1);
-      continue;
-    }
-    for (const k of t) batchTopics.add(k);
-  }
   console.log(`кандидатов new: ${fresh.length}, после балансира: ${picked.length}`);
 
   let sent = 0;

@@ -1,1 +1,1 @@
-probe file:scripts/probe-world.yaml 1796730984
+trimdry 1796732492

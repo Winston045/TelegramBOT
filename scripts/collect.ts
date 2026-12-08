@@ -23,6 +23,7 @@ import sharp from "sharp";
 import { byPromise, isHome, promise } from "../src/promise.js";
 import { buildAnalysisQueue, seriesKey } from "../src/queue.js";
 import { TOPIC_RESERVE_CAP } from "../src/topics.js";
+import { RESERVE_TTL_DAYS } from "../src/plan.js";
 import { loadTopicIndex, NO_TOPICS } from "../src/topic-index.js";
 import { WIKIMEDIA_UA } from "../src/wiki.js";
 import { loadArchiveWeights, YIELD_DAYS } from "../src/yield.js";
@@ -357,7 +358,9 @@ async function main() {
       .from("candidates")
       .select("caption_html, tags")
       .in("status", ["new", "shown", "approved"])
-      .not("caption_html", "is", null);
+      .not("caption_html", "is", null)
+      // просроченное публикатор не возьмёт - тему оно не держит
+      .gte("created_at", new Date(Date.now() - RESERVE_TTL_DAYS * 86_400_000).toISOString());
     for (const r of held ?? []) for (const t of topicIndex.of(r)) heldTopics.set(t, (heldTopics.get(t) ?? 0) + 1);
   }
   if (db) {

@@ -89,7 +89,7 @@ async function main() {
     ...series.map((r) => ({ ...r, why: "серия" })),
     ...topical.map((r) => ({ ...r, why: `тема «${r.topic}»` })), ...overstock(rows, times.length * 7).map((r) => ({ ...r, why: "лишнее" }))];
   const label = (k: string) => FEED_RUBRICS.find((r) => r.key === k)?.label ?? k;
-  console.log(`резерв: ${all.length}, снять: ${cut.length} (повторы серий ${repeats.length})${apply ? "" : " (пробный прогон)"}`);
+  console.log(`резерв: ${all.length}, снять: ${cut.length} (серии ${series.length}, темы ${topical.length})${apply ? "" : " (пробный прогон)"}`);
   for (const r of cut) {
     const title = r.caption_html.replace(/<[^>]+>/g, "").split("\n")[0]!.slice(0, 70);
     console.log(`  #${r.id} [${r.why}: ${label(feedOf(r))}, ${r.score}] ${title}`);

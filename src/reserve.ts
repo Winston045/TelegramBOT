@@ -97,7 +97,11 @@ export function planFromCounts(
       : deficit <= 0
         ? Math.min(prefilterKeep, REFRESH_BATCH)
         : Math.min(prefilterKeep, Math.max(MIN_BATCH, deficit * OVERSHOOT));
-  const hungry = hunger >= 1 ? Math.min(prefilterKeep, Math.ceil(hunger * HUNGER_OVERSHOOT)) : 0;
+  // выше потолка резерва голод добирает только освежающей партией:
+  // рубрика, которую источники кормят плохо (цвет, криминал), иначе
+  // держала бы сбор на полной партии вечно
+  const hungryCap = available >= target * RESERVE_CEILING ? Math.min(prefilterKeep, REFRESH_BATCH) : prefilterKeep;
+  const hungry = hunger >= 1 ? Math.min(hungryCap, Math.ceil(hunger * HUNGER_OVERSHOOT)) : 0;
   return { available, target, keep: Math.max(base, hungry) };
 }
 

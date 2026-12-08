@@ -69,7 +69,7 @@ function titleKey(title?: string): string {
 }
 
 /**
- * Ключ фотосерии: первые пять слов названия без чисел. Репортаж Anefo -
+ * Ключ фотосерии: первые пять слов названия. Репортаж Anefo -
  * это десятки кадров «Aankomst van 5 kinderen uit Biafra op Schiphol...»,
  * «Aankomst Rolling Stones op Schiphol...» с разными хвостами: точный
  * дубль названия их не ловит, и в резерв 07-08.12 легли четыре почти
@@ -77,9 +77,9 @@ function titleKey(title?: string): string {
  * Короткие названия (меньше трёх слов) в серию не сводим.
  */
 export function seriesKey(title?: string): string {
-  const words = titleKey(title)
-    .split(" ")
-    .filter((w) => w && !/^\d+$/.test(w));
+  // числа остаются: в «Bundesarchiv Bild 183-1987-0313-500, Berlin» номер
+  // и есть различие кадров, без него разные снимки сливались в серию
+  const words = titleKey(title).split(" ").filter(Boolean);
   return words.length >= 3 ? words.slice(0, 5).join(" ") : "";
 }
 

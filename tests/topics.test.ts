@@ -9,6 +9,8 @@ describe("темы постов (08.12: «очень много Биафры»)"
   it("имя - подряд идущие слова с заглавной, начало предложения не имя", () => {
     expect(properStems("Стюардесса несёт ребёнка из Биафры. Дети в Биафре.")).toEqual(["биафр"]);
     expect(properStems("Трубач Луи Армстронг с букетом.")).toEqual(["луи армст"]);
+    expect(properStems("Нил Армстронг идёт к кораблю.")).toEqual(["нил армст"]);
+    expect(properStems("Луи Армстронг играет на трубе.")).toEqual(["луи армст"]);
     expect(properStems("«Битлз» на пресс-конференции")).toEqual(["битлз"]);
     expect(properStems("Текст.<blockquote>Нидерланды, 1968 год.</blockquote>")).toEqual([]);
   });
@@ -54,5 +56,20 @@ describe("темы постов (08.12: «очень много Биафры»)"
     expect(pick(1)).toBeUndefined();
     expect(pick(13)).toBeUndefined();
     expect(pick(15)).toBe(2);
+  });
+});
+
+describe("страны мира (08.12)", async () => {
+  const { captionNation } = await import("../src/plan.js");
+  it.each([
+    ["Солдатская кухня немецкой дивизии.", "germany"],
+    ["Беженцы из Ирана в лагере.", "iran"],
+    ["Ираклий Тоидзе у плаката советской армии.", "ussr"],
+    ["Буры в окопах под Ледисмитом.", "south_africa"],
+    ["Бурный поток.", ""],
+    ["Кубинские повстанцы.", "cuba"],
+    ["Кубанские казаки.", ""],
+  ])("%s → %s", (text, want) => {
+    expect(captionNation(text)).toBe(want);
   });
 });
