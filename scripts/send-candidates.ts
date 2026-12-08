@@ -11,6 +11,7 @@ import { pickBalanced } from "../src/balance.js";
 import { rank, type PlanCandidate } from "../src/plan.js";
 import { buildServiceLine } from "../src/service_line.js";
 import { FEED_RUBRICS } from "../src/feed.js";
+import { loadTopicIndex, NO_TOPICS } from "../src/topic-index.js";
 import { rubricOf } from "../src/rubrics.js";
 import { isDeadImageError, sendMessageHtml, sendPhotoHtml } from "../src/telegram.js";
 import { visibleLength, CAPTION_LIMIT } from "../src/validate.js";
@@ -71,6 +72,18 @@ async function main() {
     limitArg() ?? cfg.collect.daily_candidates,
     cfg.balance.max_same_tag_per_week,
   );
+  // тема - не дважды за партию (src/topics.ts): 08.12 в чат пришли пять
+  // карточек детей Биафры подряд
+  const topicIndex = await loadTopicIndex(db).catch(() => NO_TOPICS);
+  const batchTopics = new Set<string>();
+  for (let i = 0; i < picked.length; i++) {
+    const t = topicIndex.of(picked[i]!);
+    if (t.some((k) => batchTopics.has(k))) {
+      picked.splice(i--, 1);
+      continue;
+    }
+    for (const k of t) batchTopics.add(k);
+  }
   console.log(`кандидатов new: ${fresh.length}, после балансира: ${picked.length}`);
 
   let sent = 0;

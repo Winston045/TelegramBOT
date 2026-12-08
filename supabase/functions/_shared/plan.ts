@@ -379,6 +379,8 @@ const ARCHIVE_NATIONS: Record<string, string> = {
   "евгений халдей": "ussr",
   "георгий зельма": "ussr",
   "аркадий шайхет": "ussr",
+  // 2.0 (08.12): Израиль - коллекция Дана Хадани
+  "dan hadani": "israel",
 };
 
 /**

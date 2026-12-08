@@ -22,7 +22,8 @@ import { minWidthFor, prefilter } from "../src/prefilter.js";
 import sharp from "sharp";
 import { byPromise, isHome, promise } from "../src/promise.js";
 import { buildAnalysisQueue, seriesKey } from "../src/queue.js";
-import { stemFrequency, topicsOf } from "../src/topics.js";
+import { TOPIC_RESERVE_CAP } from "../src/topics.js";
+import { loadTopicIndex, NO_TOPICS } from "../src/topic-index.js";
 import { WIKIMEDIA_UA } from "../src/wiki.js";
 import { loadArchiveWeights, YIELD_DAYS } from "../src/yield.js";
 import { loadPublishTimes } from "../src/settings.js";
@@ -347,28 +348,17 @@ async function main() {
   // фотосерии (queue.ts: seriesKey), которые уже лежат в резерве или
   // вышли за месяц: второй кадр того же репортажа не берём
   const knownSeries = new Set<string>();
-  // темы (src/topics.ts): редкие имена в постах резерва и вышедших за
-  // месяц - второй пост о той же Биафре в резерв не идёт
-  let topicDf = new Map<string, number>();
-  let topicSize = 0;
-  const takenTopics = new Set<string>();
+  // темы (src/topics.ts): в резерве не больше TOPIC_RESERVE_CAP постов
+  // одной темы - пятый ребёнок Биафры в резерв не идёт
+  const topicIndex = db ? await loadTopicIndex(db).catch(() => NO_TOPICS) : NO_TOPICS;
+  const heldTopics = new Map<string, number>();
   if (db) {
-    const since120 = new Date(Date.now() - 120 * 86_400_000).toISOString();
-    const since30 = Date.now() - 30 * 86_400_000;
-    const { data: corpus } = await db
+    const { data: held } = await db
       .from("candidates")
-      .select("status, caption_html, published_at, tags")
-      .in("status", ["new", "shown", "approved", "published"])
-      .not("caption_html", "is", null)
-      .gte("created_at", since120)
-      .limit(2000);
-    const rows = (corpus ?? []) as Array<{ status: string; caption_html: string; published_at: string | null; tags: Record<string, unknown> | null }>;
-    topicDf = stemFrequency(rows);
-    topicSize = rows.length;
-    for (const r of rows) {
-      const live = r.status !== "published" || Date.parse(r.published_at ?? "") >= since30;
-      if (live) for (const t of topicsOf(r, topicDf, topicSize)) takenTopics.add(t);
-    }
+      .select("caption_html, tags")
+      .in("status", ["new", "shown", "approved"])
+      .not("caption_html", "is", null);
+    for (const r of held ?? []) for (const t of topicIndex.of(r)) heldTopics.set(t, (heldTopics.get(t) ?? 0) + 1);
   }
   if (db) {
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
@@ -748,8 +738,8 @@ async function main() {
       }
       let captionHtml = done.html;
       const check = done.check;
-      const topics = topicsOf({ caption_html: captionHtml, tags: row.tags as Record<string, unknown> }, topicDf, topicSize);
-      const repeat = topics.find((t) => takenTopics.has(t));
+      const topics = topicIndex.of({ caption_html: captionHtml, tags: row.tags });
+      const repeat = topics.find((t) => (heldTopics.get(t) ?? 0) >= TOPIC_RESERVE_CAP);
       if (repeat) {
         skippedDull++;
         console.log(`  повтор темы «${repeat}»: [${item.source}] ${item.sourceId}`);
@@ -795,7 +785,7 @@ async function main() {
 
       if (check.ok) {
         written++;
-        for (const t of topics) takenTopics.add(t);
+        for (const t of topics) heldTopics.set(t, (heldTopics.get(t) ?? 0) + 1);
       } else {
         failed++;
         console.warn(`  брак подписи: [${item.source}] ${item.sourceId} — ${check.reason}`);

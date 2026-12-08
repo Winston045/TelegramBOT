@@ -280,7 +280,9 @@ sources:
         deep: true
         terms: ["child labor", "breaker boys", "chain gang", "prohibition", "electric chair",
                 "tenement", "Ku Klux Klan", "Jim Crow", "segregation", "convicts", "bootleggers",
-                "immigrants Ellis Island", "lynching protest", "sweatshop", "orphans"]
+                "immigrants Ellis Island", "sweatshop", "orphans",
+                # проба 11 (08.12): депрессия, гангстеры, забастовки
+                "bread line", "speakeasy", "gangster", "strike riot", "suffragette", "Triangle fire", "dust bowl"]
       - category: "Photographs by Lewis Hine"
         attribution: "Library of Congress"
         lang: "en"
@@ -299,7 +301,14 @@ sources:
       - category: "Images from the German Federal Archive"
         attribution: "Bundesarchiv"
         lang: "de"
-        terms: ["Ghetto", "Kindertransport", "Kriminalpolizei", "Deportation", "Zuchthaus", "Schwarzmarkt"]
+        terms: ["Ghetto", "Kindertransport", "Kriminalpolizei", "Deportation", "Zuchthaus", "Schwarzmarkt",
+                "Trümmerfrauen", "Flüchtlinge 1945", "Volkssturm"]
+      # Anefo: тюрьмы, угоны (молуккские захваты поезда и школы 1975-77)
+      - category: "Images from Nationaal Archief"
+        attribution: "Anefo"
+        lang: "nl"
+        deep: true
+        terms: ["gevangenis", "kaping", "Molukkers", "Noord-Ierland"]
   # войны 1946-1999: целые категории войн на Commons («Falklands War»,
   # «Bosnian War», «Gulf War») по дереву тянут современные снимки и
   # живопись - берём NARA и Anefo прицельными словами
@@ -322,8 +331,27 @@ sources:
         attribution: "Anefo"
         lang: "nl"
         deep: true
-        terms: ["Congo", "Hongarije 1956", "Biafra", "Sinaï", "Indonesië 1947", "Indonesië 1948",
-                "Korea 1951", "Suez 1956", "Vietnam", "Israël oorlog", "Algerije", "Nieuw-Guinea 1962"]
+        # Биафру сняли 08.12: редакция - «очень много Биафры»
+        terms: ["Congo", "Hongarije 1956", "Sinaï", "Indonesië 1947", "Indonesië 1948",
+                "Korea 1951", "Suez 1956", "Vietnam", "Israël oorlog", "Algerije", "Nieuw-Guinea 1962",
+                "Praag 1968", "Zesdaagse oorlog", "Libanon", "Cuba"]
+      # проба 11: Израиль - коллекция Дана Хадани (Нацбиблиотека, CC BY 4.0),
+      # 2-3 тыс. px: Шестидневная, Судный день, Ливан 1982
+      - category: "Dan Hadani collection"
+        attribution: "Dan Hadani"
+        lang: "en"
+        deep: true
+        terms: ["1967", "1973", "1982", "Lebanon"]
+      - category: "Images from RIA Novosti"
+        attribution: "РИА Новости"
+        lang: "en"
+        deep: true
+        terms: ["Afghanistan"]
+      - category: "Images from Fortepan"
+        attribution: "Fortepan"
+        lang: "hu"
+        deep: true
+        terms: ["1956"]
       - category: "Images from the German Federal Archive"
         attribution: "Bundesarchiv"
         lang: "de"

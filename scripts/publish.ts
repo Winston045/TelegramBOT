@@ -10,6 +10,7 @@ import { loadConfig } from "../src/config.js";
 import { getDb, loadKnownHashes } from "../src/db.js";
 import { env } from "../src/env.js";
 import { channelSlug } from "../src/tme.js";
+import { loadTopicIndex, NO_TOPICS, type TopicIndex } from "../src/topic-index.js";
 import { countPublishedToday, shouldPublishNow, slotsPassed } from "../src/schedule.js";
 import { loadBoolSetting, loadPublishTimes, loadSetting } from "../src/settings.js";
 import { HOME_NATION, eventKeys } from "../src/plan.js";
@@ -68,7 +69,7 @@ import { heartbeatError, heartbeatOk } from "../src/heartbeat.js";
  * изюминок. Нужен и автопостингу, и очереди одобренных - порядок в ленте
  * решается одинаково, кто бы ни выбрал сам кадр.
  */
-async function recentContext(db: ReturnType<typeof getDb>, now: Date) {
+async function recentContext(db: ReturnType<typeof getDb>, now: Date, topics: TopicIndex = NO_TOPICS) {
   const { data: lastPosts } = await db
     .from("candidates")
     .select("tags, caption_html, attribution, source")
@@ -105,10 +106,12 @@ async function recentContext(db: ReturnType<typeof getDb>, now: Date) {
   };
 
   // сетка рубрик (src/feed.ts) помнит две недели: рубрики, метки, события
+  // темы (src/topics.ts) - вместе с событиями: одна тема не чаще раза в
+  // две недели (FEED_MEMORY_DAYS), редакция 08.12 - «не подряд»
   const feedPosts: FeedPost[] = feedHistory(
     rows,
     (r) => postNation(r),
-    (r) => eventKeys(r),
+    (r) => [...eventKeys(r), ...topics.of(r)],
     (r) => archiveKey(r.attribution) || (r.source ?? ""),
   );
 
@@ -259,7 +262,8 @@ async function main() {
     if (approved.length || reserve.length) {
       // темы последних постов: три парома «Зибель» подряд формально разные
       // кадры, а в ленте выглядят одним и тем же - такие темы придерживаем
-      const recent = await recentContext(db, now);
+      const topics = await loadTopicIndex(db).catch(() => NO_TOPICS);
+      const recent = await recentContext(db, now, topics);
       const approvedIds = new Set(approved.map((c) => c.id));
       const pool = [
         ...approved.map((c) => ({ ...c, priority: approvedPriority(c.created_at, now) })),
@@ -288,7 +292,7 @@ async function main() {
               {
                 now,
                 nationOf: (c) => postNation(c),
-                eventsOf: (c) => eventKeys(c),
+                eventsOf: (c) => [...eventKeys(c), ...topics.of(c)],
                 homeNation: HOME_NATION,
                 postsPerWeek: times.length * 7,
                 onFallback: () => (gridFallback = true),
