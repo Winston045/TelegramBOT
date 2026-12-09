@@ -67,7 +67,7 @@ jobs:
         run: npx tsx scripts/plan-collect.ts --cap 50
       - name: Ночной сбор на остатке квоты
         if: steps.plan.outputs.need == 'true'
-        run: npm run collect -- --keep ${{ steps.plan.outputs.keep }} --budget-min 70 --careful --raw 250
+        run: npm run collect -- --keep ${{ steps.plan.outputs.keep }} --budget-min 70 --careful --full-only --raw 250
       # сверка резерва с источниками - то, что не успели днём
       - name: Сверка резерва
         if: always() && steps.guard.outputs.ok == 'true'

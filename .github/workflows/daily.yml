@@ -35,7 +35,7 @@ jobs:
   collect-and-send:
     runs-on: ubuntu-latest
     # 90 минут сбора + подготовка, карточки и сводка
-    timeout-minutes: 120
+    timeout-minutes: 140
     env:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
       CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
@@ -73,6 +73,14 @@ jobs:
       - name: Лишнее в резерве
         if: steps.guard.outputs.ok == 'true'
         run: npx tsx scripts/trim-reserve.ts --apply
+      # квота Gemini только что обнулилась (11:00 МСК): первым делом сверить
+      # резерв - ночные и вчерашние посты, которые сверка не успела, - до
+      # первого слота 12:00 (09.12: ночью сверка откладывалась без квоты)
+      - name: Сверка резерва на свежей квоте
+        if: steps.guard.outputs.ok == 'true'
+        timeout-minutes: 15
+        continue-on-error: true
+        run: npx tsx scripts/verify-reserve.ts --apply --limit 20
       - name: Сколько собирать
         id: plan
         if: steps.guard.outputs.ok == 'true'

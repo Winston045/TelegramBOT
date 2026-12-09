@@ -95,6 +95,15 @@ const runStartedAt = Date.now();
  * только когда суточная квота полноценных кончилась совсем.
  */
 const careful = process.argv.includes("--careful");
+/**
+ * Только полноценные модели (ночной сбор, 09.12): к ночи их квоту съедают
+ * дневные прогоны, и ночь подписывала облегчённой - 13 из 20 кадров, а
+ * сверка, которой нужна полноценная, откладывалась. Посты слабой модели
+ * уходили в резерв несверенными. С флагом сбор при кончившихся
+ * полноценных останавливается.
+ */
+const fullOnlyRun = process.argv.includes("--full-only");
+class FullModelsGone extends Error {}
 /** Сколько раз редактор цитаты ждёт полноценную модель. */
 const REVIEW_WAITS = careful ? 10 : 3;
 
@@ -535,6 +544,7 @@ async function main() {
       return await analyzeImage(item, cfg, item.imageBuffer, extraContext, { fullOnly: true });
     } catch (err) {
       if (!/нет доступной полноценной модели/.test((err as Error).message)) throw err;
+      if (fullOnlyRun) throw new FullModelsGone("полноценные модели кончились");
       carefulFull = false;
       console.warn("  квота полноценных моделей кончилась - дальше с облегчённой и вторым мнением");
       return analyzeImage(item, cfg, item.imageBuffer, extraContext);
@@ -797,6 +807,15 @@ async function main() {
       // все модели на скамейке - кадр не виноват. Есть время дождаться -
       // ждём и берём тот же кадр снова; нет - останавливаемся честно:
       // неразобранные кадры не помечены и достанутся следующему сбору
+      if (err instanceof FullModelsGone) {
+        if (retrying) netFailed++;
+        else analyzed--;
+        outOfTime = true;
+        console.warn(
+          `полноценные модели кончились: проанализировано ${analyzed} из ${hashed.length} - облегчённой не пишем, остальные ждут утра`,
+        );
+        break;
+      }
       if (err instanceof GeminiBusyError) {
         const pauseMs = err.waitMs + 1000;
         if (timeLeftMs() - pauseMs > MIN_ANALYSIS_LEFT_MS) {
