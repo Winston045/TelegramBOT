@@ -104,6 +104,10 @@ const careful = process.argv.includes("--careful");
  */
 const fullOnlyRun = process.argv.includes("--full-only");
 class FullModelsGone extends Error {}
+/** Дольше этого ночной сбор полноценную модель не ждёт - останавливается. */
+const FULL_ONLY_MAX_WAIT_MS = 120_000;
+/** Ночной сбор остановлен по плану (полноценных нет) - это не сбой. */
+let plannedStop = false;
 /** Сколько раз редактор цитаты ждёт полноценную модель. */
 const REVIEW_WAITS = careful ? 10 : 3;
 
@@ -543,6 +547,12 @@ async function main() {
     try {
       return await analyzeImage(item, cfg, item.imageBuffer, extraContext, { fullOnly: true });
     } catch (err) {
+      // ночью «все заняты, ждать 8-10 минут» - это не перегрузка, а
+      // кончившаяся дневная квота полноценных (10.12: три ожидания по
+      // 8-10 минут, бюджет кончился, а в чат ушла тревога). Ждать нечего
+      if (fullOnlyRun && err instanceof GeminiBusyError && err.waitMs > FULL_ONLY_MAX_WAIT_MS) {
+        throw new FullModelsGone("полноценные модели заняты надолго");
+      }
       if (!/нет доступной полноценной модели/.test((err as Error).message)) throw err;
       if (fullOnlyRun) throw new FullModelsGone("полноценные модели кончились");
       carefulFull = false;
@@ -810,7 +820,7 @@ async function main() {
       if (err instanceof FullModelsGone) {
         if (retrying) netFailed++;
         else analyzed--;
-        outOfTime = true;
+        plannedStop = true;
         console.warn(
           `полноценные модели кончились: проанализировано ${analyzed} из ${hashed.length} - облегчённой не пишем, остальные ждут утра`,
         );
@@ -898,7 +908,10 @@ async function main() {
   });
   if (runErr) console.warn(`запись прогона в историю: ${runErr.message}`);
 
-  await reportHealth(db, cfg);
+  // плановая остановка ночного сбора (полноценные модели кончились) - не
+  // повод для замечаний в чат: неразобранное возьмёт утренний сбор
+  if (plannedStop) console.log("ночной сбор остановлен по плану: полноценных моделей нет - замечаний не шлём");
+  else await reportHealth(db, cfg);
   await heartbeatOk("collector");
 }
 
