@@ -179,6 +179,12 @@ jobs:
             # переписать подписи знаменитостей в резерве на текущих правилах
             recaption) npx tsx scripts/caption-preview.ts celeb --apply ;;
             trim) npx tsx scripts/trim-reserve.ts --apply ;;
+            # сверка вышедших постов: verifypub last:10 [apply] или verifypub msg:7363,7364
+            verifypub)
+              m=$(grep -oP 'msg:\K[0-9,]+' .github/report.trigger || true)
+              n=$(grep -oP 'last:\K\d+' .github/report.trigger || true)
+              a=$(grep -q ' apply' .github/report.trigger && echo --apply || true)
+              if [ -n "$m" ]; then npx tsx scripts/verify-published.ts --msg "$m" $a; else npx tsx scripts/verify-published.ts --last "${n:-5}" $a; fi ;;
             trimdry) npx tsx scripts/trim-reserve.ts ;;
             find)
               q=$(grep -oP 'q:\K\S+' .github/report.trigger || true)
