@@ -187,7 +187,9 @@ jobs:
               m=$(grep -oP 'msg:\K[0-9,]+' .github/report.trigger || true)
               n=$(grep -oP 'last:\K\d+' .github/report.trigger || true)
               a=$(grep -q ' apply' .github/report.trigger && echo --apply || true)
-              if [ -n "$m" ]; then npx tsx scripts/verify-published.ts --msg "$m" $a; else npx tsx scripts/verify-published.ts --last "${n:-5}" $a; fi ;;
+              inj=$(grep -oP 'inject:"\K[^"]+' .github/report.trigger || true)
+              if [ -n "$inj" ]; then npx tsx scripts/verify-published.ts --msg "$m" --inject "$inj";
+              elif [ -n "$m" ]; then npx tsx scripts/verify-published.ts --msg "$m" $a; else npx tsx scripts/verify-published.ts --last "${n:-5}" $a; fi ;;
             trimdry) npx tsx scripts/trim-reserve.ts ;;
             find)
               q=$(grep -oP 'q:\K\S+' .github/report.trigger || true)

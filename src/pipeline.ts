@@ -19,7 +19,7 @@ import { guardBanal, guardLore, guardCliches, guardCopies, guardNumbers, without
 import { rubricCaptionFlaw, type Rubric } from "./rubrics.js";
 import type { RawItem } from "./sources/types.js";
 import { validateCaption, type ValidationResult } from "./validate.js";
-import { eventReference, subjectReference } from "./wiki.js";
+import { articleEvidence, eventReference, subjectReference } from "./wiki.js";
 
 /** checked - редактор действительно ответил (не сбой, не пропуск) */
 export type Reviewed = { caption: GeneratedCaption; rewritten: boolean; checked?: boolean };
@@ -66,6 +66,49 @@ export async function fetchReferences(
     analysis.event_wiki.trim().toLowerCase() === analysis.subject_wiki.trim().toLowerCase();
   const event = analysis.event_wiki && !sameArticle ? await eventReference(analysis.event_wiki) : undefined;
   return { subject, event };
+}
+
+const STOP = new Set("with from that this were their have which during after before photograph photo image original finding described about collection series release status public camera operator scene base country".split(" "));
+
+/**
+ * Контекст сверки (src/verify.ts): описание со страницы архива, вступления
+ * справок и подробности из полных английских статей о предмете и событии
+ * (wiki.ts: articleEvidence) - по числам поста и словам описания архива.
+ */
+export async function evidenceDetails(
+  tags: { subject_wiki?: string; event_wiki?: string },
+  item: { title?: string; description?: string },
+  html: string,
+): Promise<string[]> {
+  const plainText = html.replace(/<[^>]+>/g, " ");
+  const numbers = [...new Set(plainText.match(/\d[\d\s.,]*\d|\d{2,}/g) ?? [])]
+    .map((n) => n.replace(/[\s.,]/g, ""))
+    .filter((n) => n.length >= 2);
+  const words = [
+    ...new Set(
+      `${item.title ?? ""} ${(item.description ?? "").slice(0, 600)}`
+        .toLowerCase()
+        .match(/[a-z][a-z-]{3,}/g) ?? [],
+    ),
+  ].filter((w) => !STOP.has(w)).slice(0, 30);
+  const titles = [...new Set([tags.subject_wiki, tags.event_wiki].filter((t): t is string => Boolean(t && t.trim() && t !== "-")))];
+  const details: string[] = [];
+  for (const t of titles) {
+    const ev = await articleEvidence(t, { numbers, words });
+    if (ev) details.push(`ПОДРОБНОСТИ ИЗ АНГЛИЙСКОЙ ВИКИПЕДИИ («${t}»):\n${ev}`);
+  }
+  return details;
+}
+
+export async function verifyContext(
+  tags: { subject_wiki?: string; event_wiki?: string },
+  item: { title?: string; description?: string },
+  html: string,
+  extraContext?: string,
+): Promise<string | undefined> {
+  const refs = await fetchReferences(tags);
+  const details = await evidenceDetails(tags, item, html);
+  return [extraContext, refs.subject, refs.event, ...details].filter(Boolean).join("\n\n") || undefined;
 }
 
 export async function finishCaption(o: FinishOptions): Promise<FinishResult> {

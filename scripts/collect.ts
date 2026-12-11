@@ -36,7 +36,7 @@ import { GeminiBusyError, GeminiQuotaError, isLiteModel, lastUsedModel, quotaTri
 import { analyzeImage } from "../src/analyze.js";
 import { passesGate } from "../src/scoring.js";
 import type { GeneratedCaption } from "../src/caption.js";
-import { finishCaption } from "../src/pipeline.js";
+import { evidenceDetails, finishCaption } from "../src/pipeline.js";
 import {
   hostFamily,
   isBlocked,
@@ -776,7 +776,9 @@ async function main() {
       let verified = false;
       if (check.ok && done.checked && timeLeftMs() > 3 * 60_000) {
         try {
-          const context = [extraContext, done.references.subject, done.references.event].filter(Boolean).join("\n\n") || undefined;
+          const details = await evidenceDetails(row.tags as { subject_wiki?: string; event_wiki?: string }, item, captionHtml);
+          const context =
+            [extraContext, done.references.subject, done.references.event, ...details].filter(Boolean).join("\n\n") || undefined;
           const v = await verifyPost(item, captionHtml, cfg, context, item.imageBuffer);
           if (v.removed.length) console.log(`  сверка вычеркнула: ${v.removed.join("; ")} - [${item.source}] ${item.sourceId}`);
           if (v.verdict === "block") {

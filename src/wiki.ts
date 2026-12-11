@@ -41,13 +41,13 @@ type WikiPage = {
   pageprops?: { disambiguation?: string };
 };
 
-async function fetchPage(lang: string, title: string, withRuLink: boolean): Promise<WikiPage | undefined> {
+async function fetchPage(lang: string, title: string, withRuLink: boolean, intro = true): Promise<WikiPage | undefined> {
   const url = new URL(`https://${lang}.wikipedia.org/w/api.php`);
   url.searchParams.set("action", "query");
   url.searchParams.set("format", "json");
   url.searchParams.set("formatversion", "2");
   url.searchParams.set("prop", withRuLink ? "extracts|langlinks|pageprops" : "extracts|pageprops");
-  url.searchParams.set("exintro", "1");
+  if (intro) url.searchParams.set("exintro", "1");
   url.searchParams.set("explaintext", "1");
   url.searchParams.set("redirects", "1");
   url.searchParams.set("titles", title);
@@ -149,4 +149,63 @@ export async function eventReference(enTitle: string): Promise<string | undefine
   return ref
     ? `Справка из Википедии о событии, частью которого был кадр («${ref.name}»): для одной-двух фраз о том, что это было и чем кончилось для людей в кадре; не для пересказа хода операций:\n${ref.text}`
     : undefined;
+}
+
+/** Разделы-хвосты статьи: ссылки и списки, а не факты. */
+const TAIL_SECTION = /^==+\s*(See also|References|Notes|Citations|Sources|Further reading|External links|Bibliography|Footnotes|Gallery)\s*==+$/i;
+
+/**
+ * Подробности из полной английской статьи для сверки (редакция 11.12).
+ * Сверка видела только вступление статьи - 1200 знаков, чаще русских и
+ * коротких - и вычёркивала правду: «241 американец и 58 французов»
+ * про Бейрут, пожар купола Берлинского собора, «Эмми» «Аполлона-10».
+ * Здесь - вступление и абзацы, где есть числа поста и слова описания
+ * архива: этого хватает подтвердить верное, а выдуманное по-прежнему не
+ * найдёт опоры.
+ */
+export async function articleEvidence(
+  enTitle: string,
+  query: { numbers: string[]; words: string[] },
+  maxChars = 5000,
+): Promise<string | undefined> {
+  const title = enTitle.trim();
+  if (!title || title.length > 120 || title === "-") return undefined;
+  let page: WikiPage | undefined;
+  try {
+    page = await fetchPage("en", title, false, false);
+  } catch {
+    return undefined;
+  }
+  if (!page || page.missing || !page.extract || page.pageprops?.disambiguation !== undefined) return undefined;
+  const paragraphs: string[] = [];
+  for (const raw of page.extract.split(/\n+/)) {
+    const p = raw.trim();
+    if (!p) continue;
+    if (TAIL_SECTION.test(p)) break;
+    if (/^==/.test(p)) continue;
+    paragraphs.push(p.replace(/\s+/g, " "));
+  }
+  if (!paragraphs.length) return undefined;
+  const words = query.words.map((w) => w.toLowerCase());
+  const score = (p: string) => {
+    const low = p.toLowerCase();
+    let s = 0;
+    for (const n of query.numbers) if (p.includes(n)) s += 3;
+    for (const w of words) if (low.includes(w)) s += 1;
+    return s;
+  };
+  // вступление - всегда, дальше лучшие абзацы в порядке статьи
+  const picked = new Set<number>([0, 1].filter((i) => i < paragraphs.length));
+  let used = [...picked].reduce((n, i) => n + paragraphs[i]!.length, 0);
+  const ranked = paragraphs
+    .map((p, i) => ({ i, s: score(p) }))
+    .filter((x) => x.s > 0 && !picked.has(x.i))
+    .sort((a, b) => b.s - a.s || a.i - b.i);
+  for (const { i } of ranked) {
+    const len = paragraphs[i]!.length;
+    if (used + len > maxChars) continue;
+    picked.add(i);
+    used += len;
+  }
+  return [...picked].sort((a, b) => a - b).map((i) => paragraphs[i]).join("\n");
 }

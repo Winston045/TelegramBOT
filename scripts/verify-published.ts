@@ -6,12 +6,14 @@
  *
  *   npx tsx scripts/verify-published.ts --msg 7363,7364 [--apply]
  *   npx tsx scripts/verify-published.ts --last 10 [--apply]
+ *   npx tsx scripts/verify-published.ts --msg 7359 --inject "ложная фраза"
+ *     (проверка строгости: фраза подмешивается в первую цитату, правок нет)
  */
 import { loadConfig } from "../src/config.js";
 import { getDb } from "../src/db.js";
 import { env } from "../src/env.js";
 import { retryAfterMs } from "../src/hostguard.js";
-import { fetchReferences } from "../src/pipeline.js";
+import { verifyContext } from "../src/pipeline.js";
 import type { RawItem } from "../src/sources/types.js";
 import { getTelegram } from "../src/telegram.js";
 import { validateCaption } from "../src/validate.js";
@@ -40,7 +42,9 @@ const arg = (name: string) => {
 };
 
 async function main() {
-  const apply = process.argv.includes("--apply");
+  const inject = arg("--inject");
+  // подмешанная выдумка - только для проверки строгости, в канал не пишем
+  const apply = process.argv.includes("--apply") && !inject;
   const msgs = (arg("--msg") ?? "").split(",").map(Number).filter((n) => n > 0);
   const last = Number(arg("--last") ?? 0);
   const cfg = loadConfig();
@@ -69,14 +73,16 @@ async function main() {
       license: r.license ?? "PD",
       attribution: r.attribution ?? undefined,
     };
+    if (inject) r.caption_html = (r.caption_html ?? "").replace("</blockquote>", ` ${inject}</blockquote>`);
     console.log("═".repeat(72));
     console.log(`пост ${r.channel_msg_id} (#${r.id})\n  ${plain(r.caption_html ?? "")}`);
     try {
-      const refs = await fetchReferences({
-        subject_wiki: tags.subject_wiki as string | undefined,
-        event_wiki: tags.event_wiki as string | undefined,
-      });
-      const context = [refs.subject, refs.event].filter(Boolean).join("\n\n") || undefined;
+      // справки + подробности из полных статей (pipeline.ts: verifyContext)
+      const context = await verifyContext(
+        { subject_wiki: tags.subject_wiki as string | undefined, event_wiki: tags.event_wiki as string | undefined },
+        item,
+        r.caption_html!,
+      );
       const image = await fetchImage(r.image_url);
       if (!image) console.log("  снимок не скачался - сверка только по тексту источников");
       const v = await verifyPost(item, r.caption_html!, cfg, context, image);
