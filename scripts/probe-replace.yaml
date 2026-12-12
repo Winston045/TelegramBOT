@@ -1,0 +1,19 @@
+# Проба 13 (12.12): замена голландскому Нацархиву (Anefo отключён -
+# «футбол с неизвестными футболистами, неизвестные актёры, вечные
+# забастовки»). Звёзды мирового уровня и войны после 1945 из других архивов.
+commons:
+  # звёзды: Библиотека Конгресса по именам
+  - { category: "Images from the Library of Congress", lang: "en", deep: true,
+      terms: ["Marilyn Monroe", "Albert Einstein", "Muhammad Ali", "Amelia Earhart", "Harry Houdini", "Babe Ruth", "Charles Lindbergh", "Jesse Owens"] }
+  # портреты Карла ван Вехтена (Библиотека Конгресса): Билли Холидей, Брандо, Элла Фицджеральд
+  - { category: "Photographs by Carl Van Vechten", lang: "en", deep: true }
+  # рекламные снимки студий - общественное достояние в США
+  - { category: "Publicity photographs", lang: "en", deep: true, terms: ["1950", "1955", "1960"] }
+  # NASA - космонавтика
+  - { category: "Project Gemini", lang: "en", deep: true }
+  # войны после 1945: IWM (снимки до 1970 - коронное право истекло)
+  - { category: "Photographs from the Imperial War Museum", lang: "en", deep: true, terms: ["Korea", "Malaya", "Suez", "Aden", "Kenya", "Cyprus"] }
+  # армия США: Вьетнам, Корея
+  - { category: "Vietnam War photographs by the United States Army", lang: "en", deep: true }
+  - { category: "Korean War photographs", lang: "en", deep: true }
+  - { category: "Images from the National Archives and Records Administration", lang: "en", deep: true, terms: ["Vietnam 1967", "Tet 1968", "Korea 1951", "Inchon", "Chosin"] }
