@@ -253,10 +253,18 @@ sources:
         attribution: "Library of Congress"
         lang: "en"
         deep: true
-        terms: ["Marilyn Monroe", "Elvis Presley", "Charlie Chaplin", "Albert Einstein", "Frank Sinatra",
-                "Louis Armstrong", "Muhammad Ali", "Babe Ruth", "Amelia Earhart", "Harry Houdini",
-                "Marlon Brando", "Humphrey Bogart", "Ernest Hemingway", "Duke Ellington", "Billie Holiday",
-                "Ella Fitzgerald", "Jesse Owens", "Joe Louis", "Charles Lindbergh", "Walt Disney"]
+        # проба 13: Эйнштейн, Али, Эрхарт, Гудини, Бейб Рут, Линдберг - есть;
+        # Монро в LOC - только надгробие, не берём
+        terms: ["Albert Einstein", "Muhammad Ali", "Amelia Earhart", "Harry Houdini", "Babe Ruth",
+                "Charles Lindbergh", "Charlie Chaplin", "Thomas Edison", "Nikola Tesla", "Jack Dempsey",
+                "Mark Twain", "Buffalo Bill", "Wright brothers", "Al Capone", "Helen Keller",
+                "Louis Armstrong", "Duke Ellington", "Joe Louis", "Jesse Owens", "Walt Disney"]
+      # портреты Карла ван Вехтена (LOC): Орсон Уэллс, Фолкнер, Марианна Андерсон
+      - category: "Photographs by Carl Van Vechten"
+        attribution: "Library of Congress"
+        lang: "en"
+        deep: true
+        terms: [""]
       - category: "Yuri Gagarin"
         attribution: "Гагарин"
         lang: "en"
@@ -316,7 +324,15 @@ sources:
         lang: "en"
         deep: true
         terms: ["Desert Storm", "Kuwait 1991", "Grenada 1983", "Beirut 1983", "Somalia 1993",
-                "Just Cause Panama", "Vietnam 1968", "Vietnam 1966", "Korea 1950", "Mogadishu"]
+                "Just Cause Panama", "Vietnam 1968", "Vietnam 1966", "Korea 1950", "Mogadishu",
+                # проба 13: замена Anefo - Корея и Вьетнам по 3000 px
+                "Vietnam 1967", "Tet 1968", "Korea 1951", "Inchon", "Chosin"]
+      # проба 13: IWM - Корея, Суэц 1956 (800-1300 px)
+      - category: "Photographs from the Imperial War Museum"
+        attribution: "IWM"
+        lang: "en"
+        deep: true
+        terms: ["Korea", "Suez"]
       - category: "Battle of Huế"
         attribution: "NARA"
         lang: "en"
