@@ -1,1 +1,1 @@
-verifypub msg:7370 inject:"Снайпером оказался 16-летний солдат панамской армии, его взяли живым через час." 1797007197
+purgearchive attr:"Anefo,Нацархив Нидерландов,Nationaal Archief" apply 1797082548

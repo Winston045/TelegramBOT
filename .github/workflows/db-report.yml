@@ -179,6 +179,12 @@ jobs:
             # переписать подписи знаменитостей в резерве на текущих правилах
             recaption) npx tsx scripts/caption-preview.ts celeb --apply ;;
             trim) npx tsx scripts/trim-reserve.ts --apply ;;
+            # архив вон: purgearchive attr:"Anefo,Nationaal Archief" [apply] [channel]
+            purgearchive)
+              at=$(grep -oP 'attr:"\K[^"]+' .github/report.trigger || true)
+              a=$(grep -q ' apply' .github/report.trigger && echo --apply || true)
+              c=$(grep -q ' channel' .github/report.trigger && echo --channel || true)
+              npx tsx scripts/purge-archive.ts --attr "$at" $a $c ;;
             verifyaudit)
               n=$(grep -oP 'verifyaudit:\K\d+' .github/report.trigger || true)
               npx tsx scripts/verify-audit.ts ${n:-30} ;;

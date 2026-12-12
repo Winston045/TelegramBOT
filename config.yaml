@@ -246,16 +246,17 @@ sources:
     enabled: true
     weight: 15
     archives:
-      - category: "Images from Nationaal Archief"
-        attribution: "Нацархив Нидерландов"
-        lang: "nl"
+      # 12.12 голландский Нацархив (Anefo) отключён: редакция - «самые худшие
+      # посты: футбол с неизвестными футболистами, неизвестные актёры,
+      # вечные забастовки». Звёзды - из Библиотеки Конгресса по именам
+      - category: "Images from the Library of Congress"
+        attribution: "Library of Congress"
+        lang: "en"
         deep: true
-        terms: ["Beatles", "Rolling Stones", "Louis Armstrong", "Audrey Hepburn", "Ella Fitzgerald",
-                "Kirk Douglas", "Sophia Loren", "Marlene Dietrich", "Elizabeth Taylor", "Frank Sinatra",
-                "Duke Ellington", "Cassius Clay", "Brigitte Bardot", "Ingrid Bergman", "Charlie Chaplin",
-                "Grace Kelly", "Pele", "Bob Dylan", "Jimi Hendrix", "Josephine Baker", "Romy Schneider",
-                "Gina Lollobrigida", "Jerry Lewis", "Harry Belafonte", "Cliff Richard", "ABBA",
-                "Gagarin", "Neil Armstrong", "Salvador Dali", "Picasso"]
+        terms: ["Marilyn Monroe", "Elvis Presley", "Charlie Chaplin", "Albert Einstein", "Frank Sinatra",
+                "Louis Armstrong", "Muhammad Ali", "Babe Ruth", "Amelia Earhart", "Harry Houdini",
+                "Marlon Brando", "Humphrey Bogart", "Ernest Hemingway", "Duke Ellington", "Billie Holiday",
+                "Ella Fitzgerald", "Jesse Owens", "Joe Louis", "Charles Lindbergh", "Walt Disney"]
       - category: "Yuri Gagarin"
         attribution: "Гагарин"
         lang: "en"
@@ -282,7 +283,7 @@ sources:
                 "tenement", "Ku Klux Klan", "Jim Crow", "segregation", "convicts", "bootleggers",
                 "immigrants Ellis Island", "sweatshop", "orphans",
                 # проба 11 (08.12): депрессия, гангстеры, забастовки
-                "bread line", "speakeasy", "gangster", "strike riot", "suffragette", "Triangle fire", "dust bowl"]
+                "bread line", "speakeasy", "gangster", "suffragette", "Triangle fire", "dust bowl"]
       - category: "Photographs by Lewis Hine"
         attribution: "Library of Congress"
         lang: "en"
@@ -303,15 +304,9 @@ sources:
         lang: "de"
         terms: ["Ghetto", "Kindertransport", "Kriminalpolizei", "Deportation", "Zuchthaus", "Schwarzmarkt",
                 "Trümmerfrauen", "Flüchtlinge 1945", "Volkssturm"]
-      # Anefo: тюрьмы, угоны (молуккские захваты поезда и школы 1975-77)
-      - category: "Images from Nationaal Archief"
-        attribution: "Anefo"
-        lang: "nl"
-        deep: true
-        terms: ["gevangenis", "kaping", "Molukkers", "Noord-Ierland"]
   # войны 1946-1999: целые категории войн на Commons («Falklands War»,
   # «Bosnian War», «Gulf War») по дереву тянут современные снимки и
-  # живопись - берём NARA и Anefo прицельными словами
+  # живопись - берём NARA прицельными словами (Anefo отключён 12.12)
   postwar:
     enabled: true
     weight: 15
@@ -327,14 +322,6 @@ sources:
         lang: "en"
         deep: true
         terms: ["1968"]
-      - category: "Images from Nationaal Archief"
-        attribution: "Anefo"
-        lang: "nl"
-        deep: true
-        # Биафру сняли 08.12: редакция - «очень много Биафры»
-        terms: ["Congo", "Hongarije 1956", "Sinaï", "Indonesië 1947", "Indonesië 1948",
-                "Korea 1951", "Suez 1956", "Vietnam", "Israël oorlog", "Algerije", "Nieuw-Guinea 1962",
-                "Praag 1968", "Zesdaagse oorlog", "Libanon", "Cuba"]
       # проба 11: Израиль - коллекция Дана Хадани (Нацбиблиотека, CC BY 4.0),
       # 2-3 тыс. px: Шестидневная, Судный день, Ливан 1982
       - category: "Dan Hadani collection"
