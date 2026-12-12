@@ -37,6 +37,9 @@ export type VisionScore = {
 /** Схема полей оценки в JSON-ответе анализа (analyze.ts). */
 export const SCORE_FIELDS_SCHEMA = `"score_why": "<до 80 символов: чем кадр хорош или слаб>", "score": <0-100>, "tags": {"period": "<конкретный конфликт или эпоха: "pre_ww1" | "WW1" | "russian_civil_war" | "interwar" | "spanish_civil_war" | "winter_war" | "WW2" | "korea" | "vietnam" | "cold_war" | "afghanistan" | "modern" - выбирай самый точный, cold_war только если точнее не определить; "modern" - после 1991 года>", "region": "<регион, напр. "europe" | "ussr" | "usa" | "asia" | "africa" | "pacific">", "subject": "<тема одним словом, напр. "armor" | "aviation" | "street" | "portrait" | "navy" | "homefront" | "infantry" | "artillery" | "pow" | "medicine" | "celebrity" - мировая знаменитость (кинозвезда, музыкант, спортсмен, учёный, космонавт), которую узнает любой зритель | "leader" - вожди, политики и генералы как главные герои кадра (Гитлер, Сталин, Черчилль, смотры и церемонии с ними) всегда "leader">", "military": <true|false - война и армия или мирный сюжет>, "action": <true|false - в кадре что-то происходит или это статика/постановка>, "color": <true|false - подлинный цветной снимок эпохи>, "reshoot": <true|false - снимок снимка: фотография видна как предмет - отпечаток в руке, альбом, книга, рамка, витрина, экран, карточка на подложке с полями и надписями>, "hook": "<крючок кадра: "trophy" | "wreck" | "moment" | "rare" | "oddity" | "human" | "action" | "none" - см. критерии>", ${STORY_SCHEMA}, ${FEED_SCHEMA}}, "unsafe": <true|false>`;
 
+/** Ниже этой оценки кадр с одним «действием» без другого крючка не берём. */
+export const ACTION_MIN_SCORE = 80;
+
 /** Крючки, ради которых пост стоит публиковать. "none" - крючка нет. */
 export const HOOKS = ["trophy", "wreck", "moment", "rare", "oddity", "human", "action"] as const;
 
@@ -90,6 +93,12 @@ export function passesGate(
   // мировая звезда в кадре сама по себе крючок: её узнают
   const celebrity = analysis.tags.feed === "celebrity" || analysis.tags.subject === "celebrity";
   if ((!known || hook === "none") && !celebrity && analysis.score < limits.hooklessMinScore) {
+    return { pass: false, reason: "hookless" };
+  }
+  // «действие» - слабый крючок (редакция 12.12: «ведут огонь», «идут
+  // колонной», «наводят переправу» - кадры без истории). Проходит только
+  // сильным кадром
+  if (hook === "action" && !celebrity && analysis.score < Math.min(ACTION_MIN_SCORE, limits.hooklessMinScore)) {
     return { pass: false, reason: "hookless" };
   }
   return { pass: true };
@@ -178,7 +187,11 @@ score_why - короткое обоснование балла одной фра
   «бар 1941 года с табличкой: индейцам пиво не наливают», «член казанской
   ОПГ задержан угрозыском, Ленинград, 1991»;
 - "action" - бой и работа: атака, стрельба батареи, погрузка, марш,
-  ремонт в поле, взлёт, эвакуация раненых под огнём;
+  ремонт в поле, взлёт, эвакуация раненых под огнём. Это СЛАБЫЙ крючок:
+  «расчёт ведёт огонь», «колонна идёт», «наводят переправу» без поворота -
+  обычный фронтовой кадр, в канал проходит только исключительным. Если в
+  бою есть поворот - ставь его крючок: момент гибели - moment, трофей -
+  trophy, странность - oddity, судьба человека - human;
 - "none" - крючка нет. Ставь честно и не выдумывай: кадр без крючка
   в канал не попадёт, и это правильно.
 

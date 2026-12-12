@@ -66,7 +66,7 @@ sources:
   # архивы разных стран на Wikimedia Commons - главный источник разнообразия
   commons:
     enabled: true
-    weight: 45
+    weight: 30
     # годы-фильтры поиска: год меняется каждый запуск, поэтому доля года в
     # списке = его доля в ленте, а ПОРЯДОК = порядок прогонов. Эпохи
     # перемешаны, чтобы соседние прогоны не сидели в одной войне (живой
@@ -281,7 +281,7 @@ sources:
   # мусорят (Ансел Адамс, шаттл, Ван Гог) - только прицельные слова
   society:
     enabled: true
-    weight: 15
+    weight: 20
     archives:
       - category: "Images from the Library of Congress"
         attribution: "Library of Congress"
@@ -317,7 +317,7 @@ sources:
   # живопись - берём NARA прицельными словами (Anefo отключён 12.12)
   postwar:
     enabled: true
-    weight: 15
+    weight: 20
     archives:
       - category: "Images from the National Archives and Records Administration"
         attribution: "NARA"
@@ -370,7 +370,7 @@ sources:
   # Дания на Commons пусты
   world:
     enabled: true
-    weight: 18
+    weight: 22
     archives:
       - category: "Images from the Library of Congress"
         attribution: "Library of Congress"

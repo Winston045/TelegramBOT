@@ -18,8 +18,8 @@ describe("2.0: звёзды эпохи и диковины", () => {
     expect(passesGate(a(70, { military: false, feed: "society", subject: "homefront", hook: "human" }), limits)).toEqual({ pass: true });
     expect(passesGate(a(70, { military: false, feed: "crime", subject: "street", hook: "moment" }), limits)).toEqual({ pass: true });
     expect(passesGate(a(70, { military: false, feed: "person", subject: "portrait", hook: "rare" }), limits)).toEqual({ pass: true });
-    expect(weeklyTargets(28).get("society")!).toBeCloseTo(3);
-    expect(weeklyTargets(28).get("coldwar")!).toBeCloseTo(4);
+    expect(weeklyTargets(28).get("society")!).toBeCloseTo(4);
+    expect(weeklyTargets(28).get("coldwar")!).toBeCloseTo(5);
   });
   it("мирная диковина - только с честным крючком", () => {
     expect(civilianWelcome({ feed: "oddity", hook: "oddity" })).toBe(true);

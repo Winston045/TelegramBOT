@@ -73,3 +73,18 @@ describe("страны мира (08.12)", async () => {
     expect(captionNation(text)).toBe(want);
   });
 });
+
+describe("изюминка (12.12)", async () => {
+  const { hasStory, planGrid } = await import("../src/feed.js");
+  it("строка «место, год» - не изюминка", () => {
+    expect(hasStory("Расчёт ведёт огонь.\n<blockquote>Курская дуга, 1943 год.</blockquote>")).toBe(false);
+    expect(hasStory("Пушка.\n<blockquote expandable>Немецкие танкисты прозвали эту пушку «дверной колотушкой»: её снаряды отскакивали от брони Т-34.</blockquote><blockquote>СССР, 1941 год.</blockquote>")).toBe(true);
+  });
+  it("внутри рубрики пост с историей обходит пост без неё, даже чуть слабее оценкой", () => {
+    const now = new Date("2026-12-12T12:00:00Z");
+    const flat = { id: 1, score: 78, caption_html: "Колонна танков.\n<blockquote>Орёл, 1943 год.</blockquote>", tags: { feed: "ground", hook: "action" } };
+    const story = { id: 2, score: 70, caption_html: "Трофейная «Пантера».\n<blockquote>Танк отбили у немцев под Балатоном и сразу же пустили в бой против прежних хозяев.</blockquote>", tags: { feed: "ground", hook: "trophy" } };
+    const [pick] = planGrid([flat, story], [], 1, { now, nationOf: () => "", eventsOf: () => [], postsPerWeek: 28 });
+    expect(pick!.id).toBe(2);
+  });
+});

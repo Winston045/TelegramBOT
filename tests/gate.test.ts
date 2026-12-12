@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { passesGate } from "../src/scoring.js";
+import { ACTION_MIN_SCORE, passesGate } from "../src/scoring.js";
 
 const limits = { minScore: 40, hooklessMinScore: 85 };
 
@@ -26,10 +26,15 @@ describe("passesGate - что попадает в предложку", () => {
     expect(passesGate(frame(85, "none"), limits)).toEqual({ pass: true });
   });
 
-  it("все семь крючков пускают кадр среднего качества", () => {
-    for (const hook of ["trophy", "wreck", "moment", "rare", "oddity", "human", "action"]) {
+  it("шесть крючков с историей пускают кадр среднего качества", () => {
+    for (const hook of ["trophy", "wreck", "moment", "rare", "oddity", "human"]) {
       expect(passesGate(frame(50, hook), limits)).toEqual({ pass: true });
     }
+  });
+
+  it("«действие» - слабый крючок (12.12): только сильный кадр", () => {
+    expect(passesGate(frame(70, "action"), limits)).toEqual({ pass: false, reason: "hookless" });
+    expect(passesGate(frame(ACTION_MIN_SCORE, "action"), limits)).toEqual({ pass: true });
   });
 
   it("выдуманный моделью крючок считается отсутствием крючка", () => {

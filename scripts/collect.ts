@@ -23,6 +23,7 @@ import sharp from "sharp";
 import { byPromise, isHome, promise } from "../src/promise.js";
 import { buildAnalysisQueue, seriesKey } from "../src/queue.js";
 import { TOPIC_RESERVE_CAP } from "../src/topics.js";
+import { hasStory } from "../src/feed.js";
 import { RESERVE_TTL_DAYS } from "../src/plan.js";
 import { loadTopicIndex, NO_TOPICS } from "../src/topic-index.js";
 import { WIKIMEDIA_UA } from "../src/wiki.js";
@@ -104,6 +105,8 @@ const careful = process.argv.includes("--careful");
  */
 const fullOnlyRun = process.argv.includes("--full-only");
 class FullModelsGone extends Error {}
+/** Пост без изюминки со слабым крючком берём только от этой оценки. */
+const NO_STORY_MIN_SCORE = 85;
 /** Дольше этого ночной сбор полноценную модель не ждёт - останавливается. */
 const FULL_ONLY_MAX_WAIT_MS = 120_000;
 /** Ночной сбор остановлен по плану (полноценных нет) - это не сбой. */
@@ -761,6 +764,17 @@ async function main() {
       }
       let captionHtml = done.html;
       const check = done.check;
+      // без изюминки, со слабым крючком и средней оценкой - не в резерв
+      // (редакция 12.12: половина ленты была «пушка ведёт огонь. Курская
+      // дуга, 1943»). Сильный кадр без истории остаётся - сетка поставит
+      // его после постов с историей
+      const weakHook = ["action", "none"].includes(a.tags.hook ?? "none");
+      if (check.ok && !hasStory(captionHtml) && weakHook && a.score < NO_STORY_MIN_SCORE) {
+        skippedHookless++;
+        console.log(`  без изюминки (score ${a.score} < ${NO_STORY_MIN_SCORE}): [${item.source}] ${item.sourceId}`);
+        await rememberRejected(item, a, "nostory", model);
+        continue;
+      }
       const topics = topicIndex.of({ caption_html: captionHtml, tags: row.tags });
       const repeat = topics.find((t) => (heldTopics.get(t) ?? 0) >= TOPIC_RESERVE_CAP);
       if (repeat) {
