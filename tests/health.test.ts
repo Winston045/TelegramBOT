@@ -244,3 +244,14 @@ describe("малая партия не сваливается на источн�
     expect(texts).toContain("какой источник просел");
   });
 });
+
+describe("малая партия при полном резерве (14.12)", () => {
+  it("не повод для замечаний, если резерв полон", async () => {
+    const { findProblems } = await import("../src/health.js");
+    const run = (written: number) => ({ raw: 200, prefiltered: 130, analyzed: 15, written, junk: 8, hookless: 3, broken: 0, sources: { commons: 55 } });
+    const history = [run(8), run(9), run(8), run(7)];
+    const last = run(3);
+    expect(findProblems(last as never, history as never).length).toBeGreaterThan(0);
+    expect(findProblems(last as never, history as never, { reserveOk: true })).toHaveLength(0);
+  });
+});

@@ -7,6 +7,8 @@
  * Молчание = всё в порядке. Иначе предупреждения перестают читать.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { planFromCounts, readReserve } from "./reserve.js";
+import { loadPublishTimes } from "./settings.js";
 import type { AppConfig } from "./config.js";
 import { env } from "./env.js";
 import { sendMessageHtml } from "./telegram.js";
@@ -42,7 +44,16 @@ export type HealthProblem = { text: string };
  * Разбор истории прогонов. Чистая функция - её проверяют тесты, база
  * подставляется вызывающим.
  */
-export function findProblems(last: RunRow, history: RunRow[]): HealthProblem[] {
+export function findProblems(
+  last: RunRow,
+  history: RunRow[],
+  /**
+   * Резерв полон (готовых не меньше запаса): малая партия - это не беда,
+   * сбор и так берёт освежающую партию, а сито с 12.12 строже. 14.12
+   * сводка пугала «партия мала, 11 из 15 отсеяло сито» при резерве на 12 дней
+   */
+  opts: { reserveOk?: boolean } = {},
+): HealthProblem[] {
   const problems: HealthProblem[] = [];
 
   // источник молчит или падает - это чинится, но только если знать
@@ -138,7 +149,7 @@ export function findProblems(last: RunRow, history: RunRow[]): HealthProblem[] {
   // резкое падение против недели - обычно значит, что архив поменял
   // выдачу. Но не когда прогон оборван бюджетом: там причина уже названа
   const prev = history.filter((r) => r.written > 0);
-  if (prev.length >= 3 && !last.out_of_time) {
+  if (prev.length >= 3 && !last.out_of_time && !opts.reserveOk) {
     const avg = prev.reduce((s, r) => s + r.written, 0) / prev.length;
     if (last.written > 0 && last.written < avg * DROP_RATIO) {
       // прежде чем гадать про источники, смотрим на собственный отсев
@@ -186,7 +197,15 @@ export async function reportHealth(db: SupabaseClient, _cfg: AppConfig): Promise
 
   const [last, ...history] = data as RunRow[];
   if (!last) return;
-  const problems = findProblems(last, history);
+  let reserveOk = false;
+  try {
+    const times = await loadPublishTimes(_cfg.publish.times);
+    const { available } = await readReserve(new Date(), times.length * 7);
+    reserveOk = available >= planFromCounts(available, times.length, 0).target;
+  } catch {
+    // резерв не прочитан - судим по старому правилу
+  }
+  const problems = findProblems(last, history, { reserveOk });
   if (!problems.length) return;
 
   const lines = ["<b>Сбор: замечания</b>", ...problems.map((p) => `− ${p.text}`)];

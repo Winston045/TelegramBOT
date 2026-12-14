@@ -39,3 +39,10 @@ describe("снимок снимка", () => {
     expect(passesGate(a(70, { military: true, hook: "trophy", reshoot: false }), limits)).toEqual({ pass: true });
   });
 });
+
+describe("мирная странность в любой рубрике (14.12)", () => {
+  it("«советская вывеска поверх немецкой» в рубрике «город» проходит", () => {
+    expect(passesGate(a(70, { military: false, feed: "city", subject: "street", hook: "oddity" }), limits)).toEqual({ pass: true });
+    expect(passesGate(a(70, { military: false, feed: "rear", subject: "street", hook: "human" }), limits)).toEqual({ pass: false, reason: "civilian" });
+  });
+});

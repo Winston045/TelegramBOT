@@ -58,6 +58,10 @@ const CIVIL_HOOKS = new Set(["human", "oddity", "rare", "moment"]);
  */
 export function civilianWelcome(tags: { feed?: string; subject?: string; hook?: string }): boolean {
   if (tags.feed === "celebrity" || tags.subject === "celebrity") return true;
+  // настоящая странность или редкость - в любой рубрике (14.12: «монтаж
+  // советской вывески поверх немецкой» отсеялся как мирный, хотя модель
+  // сама назвала его «наглядной сменой эпох» - рубрику дала «город»)
+  if (tags.hook === "oddity" || tags.hook === "rare") return true;
   return CIVIL_FEEDS.has(tags.feed ?? "") && CIVIL_HOOKS.has(tags.hook ?? "");
 }
 

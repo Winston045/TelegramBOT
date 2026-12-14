@@ -198,6 +198,11 @@ export const loc: SourceAdapter = {
     // два ежедневных прогона подряд отменены на 30-й минуте). Лучше
     // неполная выдача, чем мёртвый сбор: остальное доберём завтра.
     const deadline = Date.now() + LOC_TIME_BUDGET_MS;
+    // 13-14.12 loc.gov отвечал 503/525 на всё подряд: источник честно
+    // отдавал 0, и сводка писала «не дал ни одной записи», будто дело в
+    // запросах. Если ни один запрос не прошёл - источник «не отвечает»
+    let answered = 0;
+    let failedRequests = 0;
     for (const { q, rubric } of queries) {
       // рубрика запроса едет с каждым кадром его выдачи
       const take = (r: LocResult) => {
@@ -226,6 +231,7 @@ export const loc: SourceAdapter = {
           console.warn(`  loc: лимит запросов (429) на «${q}» - источник отдыхает до следующего прогона`);
           break;
         }
+        failedRequests++;
         console.warn(`  loc: «${q}» стр. ${page} — ${message}`);
         // но только 404 - это конец выдачи. Таймаут, 520 или обрыв - это
         // медленный loc.gov, и раньше они тоже откатывали запрос на первую
@@ -245,9 +251,13 @@ export const loc: SourceAdapter = {
         await cursors.set("loc", q, results.length < perQuery ? 0 : 1);
         continue;
       }
+      answered++;
       for (const r of results) take(r);
       // выдача кончилась — заворачиваем на начало
       await cursors.set("loc", q, results.length < perQuery ? 0 : page);
+    }
+    if (!items.length && !answered && failedRequests > 0) {
+      throw new Error(`loc.gov не ответил ни на один из ${failedRequests} запросов - сбой на их стороне`);
     }
     return items.slice(0, limit);
   },
